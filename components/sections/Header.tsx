@@ -1,0 +1,150 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { Menu, X, Search, ShoppingCart, Gamepad2 } from "lucide-react";
+import { MOCK_CART } from "@/lib/mock-data";
+
+const NAV = [
+  { href: "/catalog", label: "Catalog" },
+  { href: "/catalog?deals=1", label: "Deals" },
+  { href: "/faq", label: "Support" },
+];
+
+const cartCount = MOCK_CART.reduce((n, l) => n + l.qty, 0);
+
+export function Header() {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  return (
+    <header className="sticky top-0 z-50 border-b-[3px] border-ink bg-paper/95 backdrop-blur-[2px]">
+      <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 md:px-6">
+        {/* logo — lit marquee tile */}
+        <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Dropkey home">
+          <span className="grid h-9 w-9 place-items-center rounded-[4px] border-ink-2 bg-flame text-bone shadow-box-sm">
+            <Gamepad2 width={20} height={20} strokeWidth={2.5} />
+          </span>
+          <span className="font-display text-2xl tracking-tight text-ink">DROPKEY</span>
+        </Link>
+
+        {/* desktop search */}
+        <div className="ml-2 hidden flex-1 items-center gap-2 rounded-[4px] border-ink-2 bg-bone px-3 py-2 shadow-box-sm md:flex">
+          <Search width={18} height={18} className="text-ink-soft" />
+          <input
+            type="search"
+            placeholder="Search 12,000+ keys — try “Ashfall”"
+            className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-ink-soft/70"
+            aria-label="Search the store"
+          />
+        </div>
+
+        <nav className="ml-auto hidden items-center gap-1 md:flex">
+          {NAV.map((n) => {
+            const active = pathname === n.href.split("?")[0];
+            return (
+              <Link
+                key={n.label}
+                href={n.href}
+                className={`rounded-[3px] px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors ${
+                  active ? "bg-ink text-bone" : "text-ink hover:bg-ink/10"
+                }`}
+              >
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* cart */}
+        <Link
+          href="/cart"
+          className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[4px] border-ink-2 bg-gold text-ink shadow-box-sm transition-transform hover:-translate-y-0.5"
+          aria-label={`Cart, ${cartCount} items`}
+        >
+          <ShoppingCart width={19} height={19} strokeWidth={2.5} />
+          {cartCount > 0 && (
+            <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink bg-flame px-1 text-[11px] font-black leading-none text-bone">
+              {cartCount}
+            </span>
+          )}
+        </Link>
+
+        {/* account (desktop) */}
+        <Link
+          href="/auth"
+          className="hidden shrink-0 rounded-[3px] border-ink-2 bg-ink px-3 py-2 text-sm font-bold uppercase tracking-wide text-bone shadow-box-sm md:inline-block"
+        >
+          Sign in
+        </Link>
+
+        {/* mobile menu button */}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open menu"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] border-ink-2 bg-bone text-ink shadow-box-sm md:hidden"
+        >
+          <Menu strokeWidth={2.5} />
+        </button>
+      </div>
+
+      {/* mobile search row */}
+      <div className="border-t-2 border-ink/15 px-4 py-2 md:hidden">
+        <div className="flex items-center gap-2 rounded-[4px] border-ink-2 bg-bone px-3 py-2">
+          <Search width={16} height={16} className="text-ink-soft" />
+          <input
+            type="search"
+            placeholder="Search keys…"
+            className="w-full bg-transparent text-sm outline-none placeholder:text-ink-soft/70"
+            aria-label="Search the store"
+          />
+        </div>
+      </div>
+
+      {/* mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-[60] md:hidden">
+          <button
+            aria-label="Close menu"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-ink/60"
+          />
+          <div className="absolute right-0 top-0 h-full w-[82%] max-w-xs border-l-[3px] border-ink bg-paper p-5">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-2xl">DROPKEY</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close menu"
+                className="grid h-10 w-10 place-items-center rounded-[4px] border-ink-2 bg-bone shadow-box-sm"
+              >
+                <X strokeWidth={2.5} />
+              </button>
+            </div>
+            <nav className="mt-6 flex flex-col gap-2">
+              {NAV.map((n) => (
+                <Link
+                  key={n.label}
+                  href={n.href}
+                  onClick={() => setOpen(false)}
+                  className="rounded-[3px] border-ink-2 bg-bone px-4 py-3 text-lg font-bold uppercase tracking-wide shadow-box-sm"
+                >
+                  {n.label}
+                </Link>
+              ))}
+              <Link
+                href="/auth"
+                onClick={() => setOpen(false)}
+                className="mt-2 rounded-[3px] border-ink-2 bg-flame px-4 py-3 text-lg font-bold uppercase tracking-wide text-bone shadow-box-sm"
+              >
+                Sign in
+              </Link>
+            </nav>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

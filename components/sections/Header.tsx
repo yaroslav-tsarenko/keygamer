@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X, Search, ShoppingCart, Gamepad2 } from "lucide-react";
+import { Menu, X, Search, ShoppingCart, Wallet } from "lucide-react";
 import { MOCK_CART } from "@/lib/mock-data";
+import { Logo } from "@/components/ui/Logo";
+import { CurrencySwitcher } from "@/components/ui/CurrencySwitcher";
+import { Price } from "@/components/ui/Price";
 
 const NAV = [
   { href: "/catalog", label: "Catalog" },
@@ -14,19 +17,38 @@ const NAV = [
 
 const cartCount = MOCK_CART.reduce((n, l) => n + l.qty, 0);
 
+interface Me {
+  firstName: string;
+  balanceEur: number;
+}
+
 export function Header() {
   const [open, setOpen] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
   const pathname = usePathname();
+
+  // Hydrate auth state on mount so storefront pages stay statically rendered.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/me")
+      .then((r) => r.json())
+      .then((d) => {
+        if (active) setMe(d.user ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const homeHref = me ? "/account" : "/";
 
   return (
     <header className="sticky top-0 z-50 border-b-[3px] border-ink bg-paper/95 backdrop-blur-[2px]">
       <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 md:px-6">
-        {/* logo — lit marquee tile */}
-        <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Dropkey home">
-          <span className="grid h-9 w-9 place-items-center rounded-[4px] border-ink-2 bg-flame text-bone shadow-box-sm">
-            <Gamepad2 width={20} height={20} strokeWidth={2.5} />
-          </span>
-          <span className="font-display text-2xl tracking-tight text-ink">DROPKEY</span>
+        {/* logo — lit marquee tile; goes to the dashboard when signed in */}
+        <Link href={homeHref} className="shrink-0" aria-label={me ? "Your account" : "Blistartek Keys home"}>
+          <Logo />
         </Link>
 
         {/* desktop search */}
@@ -34,7 +56,7 @@ export function Header() {
           <Search width={18} height={18} className="text-ink-soft" />
           <input
             type="search"
-            placeholder="Search 12,000+ keys — try “Ashfall”"
+            placeholder="Search 120,000+ keys — try “Ashfall”"
             className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-ink-soft/70"
             aria-label="Search the store"
           />
@@ -57,6 +79,9 @@ export function Header() {
           })}
         </nav>
 
+        {/* currency */}
+        <CurrencySwitcher />
+
         {/* cart */}
         <Link
           href="/cart"
@@ -71,13 +96,23 @@ export function Header() {
           )}
         </Link>
 
-        {/* account (desktop) */}
-        <Link
-          href="/auth"
-          className="hidden shrink-0 rounded-[3px] border-ink-2 bg-ink px-3 py-2 text-sm font-bold uppercase tracking-wide text-bone shadow-box-sm md:inline-block"
-        >
-          Sign in
-        </Link>
+        {/* account (desktop) — balance chip when signed in, else sign-in CTA */}
+        {me ? (
+          <Link
+            href="/account"
+            className="hidden shrink-0 items-center gap-2 rounded-[3px] border-ink-2 bg-ink px-3 py-2 text-sm font-bold uppercase tracking-wide text-bone shadow-box-sm md:inline-flex"
+          >
+            <Wallet width={15} height={15} strokeWidth={2.5} className="text-gold" />
+            <Price eur={me.balanceEur} className="tabular-nums text-gold" />
+          </Link>
+        ) : (
+          <Link
+            href="/auth"
+            className="hidden shrink-0 rounded-[3px] border-ink-2 bg-ink px-3 py-2 text-sm font-bold uppercase tracking-wide text-bone shadow-box-sm md:inline-block"
+          >
+            Sign in
+          </Link>
+        )}
 
         {/* mobile menu button */}
         <button
@@ -113,7 +148,7 @@ export function Header() {
           />
           <div className="absolute right-0 top-0 h-full w-[82%] max-w-xs border-l-[3px] border-ink bg-paper p-5">
             <div className="flex items-center justify-between">
-              <span className="font-display text-2xl">DROPKEY</span>
+              <Logo size="sm" />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -134,13 +169,26 @@ export function Header() {
                   {n.label}
                 </Link>
               ))}
-              <Link
-                href="/auth"
-                onClick={() => setOpen(false)}
-                className="mt-2 rounded-[3px] border-ink-2 bg-flame px-4 py-3 text-lg font-bold uppercase tracking-wide text-bone shadow-box-sm"
-              >
-                Sign in
-              </Link>
+              {me ? (
+                <Link
+                  href="/account"
+                  onClick={() => setOpen(false)}
+                  className="mt-2 flex items-center justify-between rounded-[3px] border-ink-2 bg-ink px-4 py-3 text-lg font-bold uppercase tracking-wide text-bone shadow-box-sm"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Wallet width={18} height={18} strokeWidth={2.5} className="text-gold" /> Account
+                  </span>
+                  <Price eur={me.balanceEur} className="tabular-nums text-gold" />
+                </Link>
+              ) : (
+                <Link
+                  href="/auth"
+                  onClick={() => setOpen(false)}
+                  className="mt-2 rounded-[3px] border-ink-2 bg-flame px-4 py-3 text-lg font-bold uppercase tracking-wide text-bone shadow-box-sm"
+                >
+                  Sign in
+                </Link>
+              )}
             </nav>
           </div>
         </div>

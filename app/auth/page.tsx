@@ -3,7 +3,7 @@ import { Zap, ShieldCheck, Library } from "lucide-react";
 import { AuthCard } from "@/components/sections/AuthCard";
 
 export const metadata: Metadata = {
-  title: "Sign in or join — Dropkey",
+  title: "Sign in or join",
 };
 
 const PERKS = [

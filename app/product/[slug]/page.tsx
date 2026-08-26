@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { GAMES, getGame, relatedTo } from "@/lib/mock-data";
+import { getCatalog, getCatalogGame } from "@/lib/catalog";
 import { PosterArt } from "@/components/ui/PosterArt";
 import { Badge } from "@/components/ui/Badge";
-import { StarRating } from "@/components/ui/StarRating";
 import { ProductBuyBox } from "@/components/sections/ProductBuyBox";
 import { ProductTabs } from "@/components/sections/ProductTabs";
 import { Rail } from "@/components/ui/Rail";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
+// Live products are rendered on-demand — nothing is prebuilt from mock data.
 export function generateStaticParams() {
-  return GAMES.map((g) => ({ slug: g.slug }));
+  return [];
 }
 
 export async function generateMetadata({
@@ -22,10 +22,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const game = getGame(slug);
-  if (!game) return { title: "Not found — Dropkey" };
+  const game = await getCatalogGame(slug);
+  if (!game) return { title: "Not found" };
   return {
-    title: `${game.title} key — Dropkey`,
+    title: `${game.title} key`,
     description: game.tagline,
   };
 }
@@ -36,10 +36,12 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const game = getGame(slug);
+  const game = await getCatalogGame(slug);
   if (!game) notFound();
 
-  const related = relatedTo(game);
+  // Related titles come from the live catalog only.
+  const { games } = await getCatalog(12);
+  const related = games.filter((g) => g.slug !== game.slug).slice(0, 8);
 
   return (
     <div className="mx-auto max-w-[1500px] px-4 py-8 md:px-6 md:py-10">
@@ -75,16 +77,6 @@ export default async function ProductPage({
           </span>
           <h1 className="mt-2 text-giant text-ink">{game.title}</h1>
           <p className="mt-2 max-w-xl text-lg font-semibold text-ink-soft">{game.tagline}</p>
-
-          {game.reviews > 0 ? (
-            <div className="mt-3">
-              <StarRating rating={game.rating} reviews={game.reviews} size={16} />
-            </div>
-          ) : (
-            <p className="mt-3 text-sm font-bold uppercase tracking-wide text-grape">
-              Not rated yet — pre-order
-            </p>
-          )}
 
           <div className="mt-6 max-w-md">
             <ProductBuyBox game={game} />

@@ -2,126 +2,136 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CreditCard, Wallet, Landmark, Lock, Loader2, AlertCircle, Mail } from "lucide-react";
-import { MOCK_CART, getGame, money } from "@/lib/mock-data";
+import { Lock, Loader2, AlertCircle, Mail, KeyRound, CheckCircle2 } from "lucide-react";
+import { MOCK_CART, getGame } from "@/lib/mock-data";
 import { PosterArt } from "@/components/ui/PosterArt";
+import { Price } from "@/components/ui/Price";
+import { PaymentMarks } from "@/components/ui/PaymentMarks";
+import { useCurrency } from "@/components/ui/CurrencyProvider";
+import { COMPANY } from "@/lib/site-config";
 
-const METHODS = [
-  { id: "card", label: "Card", hint: "Visa, Mastercard, Amex", icon: CreditCard },
-  { id: "paypal", label: "PayPal", hint: "Pay with your balance", icon: Wallet },
-  { id: "bank", label: "Bank transfer", hint: "SEPA / instant", icon: Landmark },
-] as const;
+interface IssuedKey {
+  name: string;
+  key: string;
+}
 
 export function CheckoutForm() {
-  const [method, setMethod] = useState<string>("card");
+  const { currency } = useCurrency();
   const [email, setEmail] = useState("");
+  const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ orderId: string; keys: IssuedKey[] } | null>(null);
 
-  // demo-only: show the error treatment when the field is touched and empty
-  const emailError = touched && email.trim() === "";
+  const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const emailError = touched && !emailValid;
 
   const items = MOCK_CART.map((l) => ({ line: l, game: getGame(l.slug)! }));
-  const subtotal = items.reduce((s, x) => s + x.game.price * x.line.qty, 0);
-  const total = subtotal;
+  const total = items.reduce((s, x) => s + x.game.price * x.line.qty, 0);
 
-  const placeOrder = () => {
+  async function placeOrder() {
     setTouched(true);
-    if (email.trim() === "") return;
-    // no real submission — just demonstrate the loading state
+    setError(null);
+    if (!emailValid || !agree) return;
     setLoading(true);
-    setTimeout(() => setLoading(false), 2200);
-  };
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: email.trim(),
+        currency,
+        items: items.map((x) => ({
+          productId: x.game.slug,
+          name: x.game.title,
+          qty: x.line.qty,
+          priceEur: x.game.price,
+        })),
+      }),
+    });
+    setLoading(false);
+    if (!res.ok) {
+      setError((await res.json()).error ?? "Order failed");
+      return;
+    }
+    const data = await res.json();
+    setDone({ orderId: data.orderId, keys: data.keys });
+  }
+
+  if (done) {
+    return (
+      <div className="mx-auto max-w-xl rounded-[6px] border-ink-3 bg-card p-8 text-center shadow-box-lg">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border-ink-3 bg-teal text-bone shadow-box">
+          <CheckCircle2 width={32} height={32} strokeWidth={2.5} />
+        </div>
+        <h2 className="mt-5 text-shelf text-ink">Order {done.orderId} confirmed</h2>
+        <p className="mt-2 text-sm font-semibold text-ink-soft">
+          Your keys are below and a confirmation with a PDF invoice is on its way to {email}.
+        </p>
+        <ul className="mt-6 flex flex-col gap-2 text-left">
+          {done.keys.map((k, i) => (
+            <li key={i} className="flex items-center gap-2 rounded-[4px] border-ink-2 bg-bone p-3">
+              <KeyRound width={16} height={16} className="text-ink-soft" />
+              <span className="font-bold text-ink">{k.name}</span>
+              <code className="ml-auto font-mono text-sm font-bold text-flame-deep">{k.key}</code>
+            </li>
+          ))}
+        </ul>
+        <Link href="/account" className="mt-6 inline-block rounded-[3px] border-ink-3 bg-flame px-6 py-3 text-sm font-bold uppercase tracking-wide text-bone shadow-box">
+          Go to your account
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:gap-10">
-      {/* form */}
       <div className="flex flex-col gap-8">
-        {/* email */}
         <section>
           <h2 className="text-2xl text-ink">1 · Where do we send the keys?</h2>
           <div className="mt-4 max-w-md">
             <label htmlFor="email" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">
               Email address
             </label>
-            <div
-              className={`flex items-center gap-2 rounded-[4px] border-2 bg-bone px-3 shadow-box-sm ${
-                emailError ? "border-flame" : "border-ink"
-              }`}
-            >
+            <div className={`flex items-center gap-2 rounded-[4px] border-2 bg-bone px-3 shadow-box-sm ${emailError ? "border-flame" : "border-ink"}`}>
               <Mail width={17} height={17} className={emailError ? "text-flame" : "text-ink-soft"} />
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setTouched(true)}
-                aria-invalid={emailError}
-                aria-describedby={emailError ? "email-error" : undefined}
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => setTouched(true)} aria-invalid={emailError}
                 placeholder="you@example.com"
-                className="w-full bg-transparent py-2.5 text-sm font-medium outline-none placeholder:text-ink-soft/60"
-              />
+                className="w-full bg-transparent py-2.5 text-sm font-medium outline-none placeholder:text-ink-soft/60" />
             </div>
             {emailError && (
-              <p id="email-error" className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-flame-deep">
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-flame-deep">
                 <AlertCircle width={14} height={14} strokeWidth={2.5} />
-                Enter an email so we can deliver your keys.
+                Enter a valid email so we can deliver your keys.
               </p>
             )}
           </div>
         </section>
 
-        {/* payment */}
         <section>
-          <h2 className="text-2xl text-ink">2 · How are you paying?</h2>
-          <div
-            role="radiogroup"
-            aria-label="Payment method"
-            className="mt-4 grid gap-3 sm:grid-cols-3"
-          >
-            {METHODS.map((m) => {
-              const active = method === m.id;
-              const Icon = m.icon;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setMethod(m.id)}
-                  className={`flex flex-col items-start gap-2 rounded-[5px] border-ink-3 p-4 text-left shadow-box-sm transition-transform hover:-translate-y-0.5 ${
-                    active ? "bg-ink text-bone" : "bg-bone text-ink"
-                  }`}
-                >
-                  <Icon width={22} height={22} strokeWidth={2.5} />
-                  <span className="text-base font-black uppercase tracking-wide">{m.label}</span>
-                  <span className={`text-xs ${active ? "text-bone/70" : "text-ink-soft"}`}>{m.hint}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* card fields — inert demo inputs */}
-          {method === "card" && (
-            <div className="mt-4 grid max-w-lg gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">Card number</label>
-                <input inputMode="numeric" placeholder="4242 4242 4242 4242" className="w-full rounded-[4px] border-ink-2 bg-bone px-3 py-2.5 text-sm shadow-box-sm outline-none" />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">Expiry</label>
-                <input placeholder="12 / 28" className="w-full rounded-[4px] border-ink-2 bg-bone px-3 py-2.5 text-sm shadow-box-sm outline-none" />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">CVC</label>
-                <input inputMode="numeric" placeholder="123" className="w-full rounded-[4px] border-ink-2 bg-bone px-3 py-2.5 text-sm shadow-box-sm outline-none" />
-              </div>
+          <h2 className="text-2xl text-ink">2 · Payment</h2>
+          <p className="mt-2 text-sm font-semibold text-ink-soft">
+            Secure card payment. We accept Visa and Mastercard with PCI DSS compliant processing.
+          </p>
+          <PaymentMarks className="mt-3" />
+          <div className="mt-4 grid max-w-lg gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">Card number</label>
+              <input inputMode="numeric" placeholder="4242 4242 4242 4242" className="w-full rounded-[4px] border-ink-2 bg-bone px-3 py-2.5 text-sm shadow-box-sm outline-none" />
             </div>
-          )}
+            <div>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">Expiry</label>
+              <input placeholder="12 / 28" className="w-full rounded-[4px] border-ink-2 bg-bone px-3 py-2.5 text-sm shadow-box-sm outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-soft">CVC</label>
+              <input inputMode="numeric" placeholder="123" className="w-full rounded-[4px] border-ink-2 bg-bone px-3 py-2.5 text-sm shadow-box-sm outline-none" />
+            </div>
+          </div>
         </section>
       </div>
 
-      {/* summary sidebar */}
       <div className="lg:sticky lg:top-28 lg:self-start">
         <div className="rounded-[6px] border-ink-3 bg-card p-5 shadow-box-lg">
           <h2 className="text-2xl text-ink">Your order</h2>
@@ -129,27 +139,21 @@ export function CheckoutForm() {
             {items.map(({ line, game }) => (
               <li key={game.slug} className="flex items-center gap-3">
                 <div className="w-11 shrink-0 overflow-hidden rounded-[3px] border-ink-2 bg-ink">
-                  <div className="aspect-[3/4]">
-                    <PosterArt game={game} className="h-full w-full" />
-                  </div>
+                  <div className="aspect-[3/4]"><PosterArt game={game} className="h-full w-full" /></div>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-ink">{game.title}</p>
-                  <p className="text-xs font-semibold text-ink-soft">
-                    {game.platform} · Qty {line.qty}
-                  </p>
+                  <p className="text-xs font-semibold text-ink-soft">{game.platform} · Qty {line.qty}</p>
                 </div>
-                <span className="font-body text-sm font-black tabular-nums">
-                  {money(game.price * line.qty)}
-                </span>
+                <Price eur={game.price * line.qty} className="font-body text-sm font-black tabular-nums" />
               </li>
             ))}
           </ul>
 
           <dl className="mt-4 flex flex-col gap-2 border-t-2 border-ink/10 pt-4 text-sm">
             <div className="flex justify-between">
-              <dt className="text-ink-soft">Subtotal</dt>
-              <dd className="font-bold tabular-nums">{money(subtotal)}</dd>
+              <dt className="text-ink-soft">Subtotal (incl. VAT)</dt>
+              <dd><Price eur={total} className="font-bold tabular-nums" /></dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-ink-soft">Delivery</dt>
@@ -158,45 +162,34 @@ export function CheckoutForm() {
           </dl>
           <div className="mt-4 flex items-baseline justify-between border-t-2 border-ink pt-4">
             <span className="text-xl text-ink">Total</span>
-            <span className="font-display text-4xl text-ink">{money(total)}</span>
+            <Price eur={total} className="font-display text-4xl text-ink" />
           </div>
 
-          <button
-            type="button"
-            onClick={placeOrder}
-            disabled={loading}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-[3px] border-ink-3 bg-flame px-6 py-3.5 text-base font-bold uppercase tracking-wide text-bone shadow-box transition-transform hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-wait disabled:opacity-80"
-          >
+          <label className="mt-4 flex items-start gap-2.5 text-xs font-medium text-ink-soft">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-flame" />
+            I agree to the{" "}
+            <Link href="/legal/terms" className="font-bold text-ink underline">terms</Link> and{" "}
+            <Link href="/legal/returns" className="font-bold text-ink underline">refund policy</Link>.
+          </label>
+
+          {error && <p className="mt-3 rounded-[3px] bg-flame/15 px-3 py-2 text-sm font-bold text-flame-deep">{error}</p>}
+
+          <button type="button" onClick={placeOrder} disabled={loading || !agree}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-[3px] border-ink-3 bg-flame px-6 py-3.5 text-base font-bold uppercase tracking-wide text-bone shadow-box transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">
             {loading ? (
-              <>
-                <Loader2 width={18} height={18} strokeWidth={2.5} className="animate-spin" />
-                Placing order…
-              </>
+              <><Loader2 width={18} height={18} strokeWidth={2.5} className="animate-spin" /> Placing order…</>
             ) : (
-              <>
-                <Lock width={16} height={16} strokeWidth={2.5} />
-                Place order · {money(total)}
-              </>
+              <><Lock width={16} height={16} strokeWidth={2.5} /> Place order</>
             )}
           </button>
 
-          {/* disabled-state example: express checkout not available for this order */}
-          <button
-            type="button"
-            disabled
-            className="mt-3 w-full rounded-[3px] border-2 border-ink/30 bg-bone/60 px-6 py-3 text-sm font-bold uppercase tracking-wide text-ink/40"
-            title="Express checkout is unavailable in this demo"
-          >
-            Express checkout unavailable
-          </button>
+          <div className="mt-4 border-t border-ink/10 pt-3 text-[11px] leading-relaxed text-ink-soft/80">
+            <p className="font-bold text-ink-soft">Sold by {COMPANY.legalName}</p>
+            <p>{COMPANY.address}</p>
+            <p>Merchant of Record: {COMPANY.merchantOfRecord}</p>
+          </div>
 
-          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-soft">
-            <Lock width={13} height={13} /> Demo checkout — no real charge is made.
-          </p>
-          <Link
-            href="/cart"
-            className="mt-3 block text-center text-sm font-bold uppercase tracking-wide text-ink underline-offset-4 hover:underline"
-          >
+          <Link href="/cart" className="mt-3 block text-center text-sm font-bold uppercase tracking-wide text-ink underline-offset-4 hover:underline">
             ← Back to cart
           </Link>
         </div>

@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { GAMES } from "@/lib/mock-data";
+import { getCatalog } from "@/lib/catalog";
 import { FilterAside, FilterSheet } from "@/components/sections/FilterRail";
 import { CatalogGrid } from "@/components/sections/CatalogGrid";
 
 export const metadata: Metadata = {
-  title: "Catalog — Dropkey",
-  description: "Browse every game key and digital code on the Dropkey shop floor.",
+  title: "Catalog",
+  description: "Browse every game key and digital code on the Blistartek Keys shop floor.",
 };
 
-// Pad the static set so the grid feels like a deep catalog.
-const CATALOG = [...GAMES, ...GAMES, ...GAMES];
-
-export default function CatalogPage() {
+export default async function CatalogPage() {
+  const { games } = await getCatalog();
   return (
     <div className="mx-auto max-w-[1500px] px-4 py-8 md:px-6 md:py-10">
       <header className="mb-6">
@@ -30,12 +28,19 @@ export default function CatalogPage() {
         <FilterSheet />
       </div>
 
-      <div className="flex gap-8">
-        <FilterAside />
-        <div className="min-w-0 flex-1">
-          <CatalogGrid games={CATALOG} />
+      {games.length === 0 ? (
+        <p className="rounded-[6px] border-ink-3 bg-card p-8 text-center font-semibold text-ink-soft shadow-box">
+          The shelf is restocking — live keys are momentarily unavailable. Please
+          try again in a minute.
+        </p>
+      ) : (
+        <div className="flex gap-8">
+          <FilterAside />
+          <div className="min-w-0 flex-1">
+            <CatalogGrid games={games} />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

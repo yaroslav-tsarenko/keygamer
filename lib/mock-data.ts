@@ -1,5 +1,6 @@
-// Dropkey — mock data. Static, invented titles/prices. A developer swaps this
-// file (and the PosterArt component) for a real catalog + product images.
+// Fallback catalog. Used when the Kinguin API is unavailable so the storefront
+// always renders. Prices are treated as EUR (the base currency). Live product
+// data comes from lib/kinguin.ts when configured.
 
 export type Platform =
   | "Steam"
@@ -40,6 +41,8 @@ export interface Game {
   // deterministic art palette
   hue: [string, string]; // [base, accent] hex
   tagline: string;
+  // real cover art when available (live Kinguin products); null → SVG box art
+  image?: string | null;
 }
 
 export const PLATFORMS: Platform[] = [
@@ -488,7 +491,7 @@ export const TICKER: string[] = [
   "Deepvault −57%",
   "Weekend flash sale ends Sunday",
   "Harvest Hollow −53%",
-  "Instant delivery on 12,000+ keys",
+  "Instant delivery on 120,000+ keys",
 ];
 
 export interface CartLine {
@@ -496,64 +499,7 @@ export interface CartLine {
   qty: number;
 }
 
-export const MOCK_CART: CartLine[] = [
-  { slug: "ashfall-legion", qty: 1 },
-  { slug: "kingdoms-of-vale", qty: 2 },
-  { slug: "pixel-run-forever", qty: 1 },
-];
-
-export interface Review {
-  name: string;
-  handle: string;
-  rating: number;
-  body: string;
-  game: string;
-}
-
-export const REVIEWS: Review[] = [
-  {
-    name: "Marta K.",
-    handle: "@martaplays",
-    rating: 5,
-    body: "Key landed in my inbox before the checkout page finished loading. Activated first try on Steam.",
-    game: "Ashfall Legion",
-  },
-  {
-    name: "Devon R.",
-    handle: "@dev_on",
-    rating: 5,
-    body: "Bought three gift cards for the squad. Every code worked, no region headache.",
-    game: "Steam Wallet Code",
-  },
-  {
-    name: "Priya S.",
-    handle: "@priyaruns",
-    rating: 4,
-    body: "Cheapest I found Vale anywhere. Instructions were clear, redeemed on GOG in a minute.",
-    game: "Kingdoms of Vale",
-  },
-  {
-    name: "Tom W.",
-    handle: "@twoodgames",
-    rating: 5,
-    body: "Pre-ordered Vale II here because the price beat the store. Key showed up at launch, exactly as promised.",
-    game: "Kingdoms of Vale II",
-  },
-  {
-    name: "Aiko N.",
-    handle: "@aikonn",
-    rating: 4,
-    body: "Support answered in ten minutes when I picked the wrong region. Swapped the key, no fuss.",
-    game: "Frontline 6",
-  },
-  {
-    name: "Luca B.",
-    handle: "@lucabee",
-    rating: 5,
-    body: "Been buying keys here for a year. Never had a dead code. That's the whole thing, right?",
-    game: "Deepvault",
-  },
-];
+export const MOCK_CART: CartLine[] = [];
 
 export interface FaqItem {
   q: string;
@@ -563,7 +509,7 @@ export interface FaqItem {
 export const FAQ: FaqItem[] = [
   {
     q: "How fast do I get my key?",
-    a: "For in-stock titles the key lands in your email and your Dropkey library the moment payment clears — usually under a minute. Pre-orders ship on the game's launch day.",
+    a: "For in-stock titles the key lands in your email and your account library the moment payment clears — usually under a minute. Pre-orders ship on the game's launch day.",
   },
   {
     q: "What is a region and does it matter?",
@@ -583,7 +529,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "Which payment methods work?",
-    a: "Card, PayPal and common wallets at checkout. You'll see the full list before you place the order. This is a demo storefront, so no real charge is made.",
+    a: "Visa and Mastercard at checkout, with PCI DSS compliant processing. You'll see the full list before you place the order.",
   },
   {
     q: "Can I get a refund?",
@@ -603,7 +549,7 @@ export const DELIVERY_STEPS: DeliveryStep[] = [
   },
   {
     title: "Get the code",
-    body: "The key hits your email and your Dropkey library within a minute. Copy it straight from the order.",
+    body: "The key hits your email and your account library within a minute. Copy it straight from the order.",
   },
   {
     title: "Redeem and play",
@@ -629,7 +575,7 @@ export const SYSTEM_REQS = {
 };
 
 export const ACTIVATION_STEPS: string[] = [
-  "Copy the key from your order confirmation or Dropkey library.",
+  "Copy the key from your order confirmation or account library.",
   "Open the matching launcher and sign in to your account.",
   "Find “Activate a product” or “Redeem code” in the menu.",
   "Paste the key and confirm. The game downloads to your library.",

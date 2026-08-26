@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CheckoutForm } from "@/components/sections/CheckoutForm";
 
 export const metadata: Metadata = {
-  title: "Checkout — Dropkey",
+  title: "Checkout",
 };
 
 export default function CheckoutPage() {

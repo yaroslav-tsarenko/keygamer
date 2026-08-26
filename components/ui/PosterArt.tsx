@@ -37,23 +37,36 @@ export function PosterArt({
     >
       <rect width="300" height="400" fill={base} />
 
-      {/* backdrop geometry, deterministic per title */}
-      {variant === 0 && (
+      {/* real cover art when available, otherwise deterministic geometry */}
+      {game.image ? (
+        <image
+          href={game.image}
+          x="0"
+          y="0"
+          width="300"
+          height="400"
+          preserveAspectRatio="xMidYMid slice"
+        />
+      ) : (
         <>
-          <circle cx="150" cy="150" r="120" fill={accent} opacity="0.9" />
-          <circle cx="150" cy="150" r="70" fill={base} opacity="0.55" />
-        </>
-      )}
-      {variant === 1 && (
-        <>
-          <polygon points="0,400 150,120 300,400" fill={accent} opacity="0.9" />
-          <polygon points="60,400 150,220 240,400" fill={base} opacity="0.5" />
-        </>
-      )}
-      {variant === 2 && (
-        <>
-          <rect x="-40" y="70" width="260" height="260" fill={accent} opacity="0.9" transform="rotate(18 150 200)" />
-          <rect x="120" y="10" width="220" height="220" fill={base} opacity="0.5" transform="rotate(18 150 120)" />
+          {variant === 0 && (
+            <>
+              <circle cx="150" cy="150" r="120" fill={accent} opacity="0.9" />
+              <circle cx="150" cy="150" r="70" fill={base} opacity="0.55" />
+            </>
+          )}
+          {variant === 1 && (
+            <>
+              <polygon points="0,400 150,120 300,400" fill={accent} opacity="0.9" />
+              <polygon points="60,400 150,220 240,400" fill={base} opacity="0.5" />
+            </>
+          )}
+          {variant === 2 && (
+            <>
+              <rect x="-40" y="70" width="260" height="260" fill={accent} opacity="0.9" transform="rotate(18 150 200)" />
+              <rect x="120" y="10" width="220" height="220" fill={base} opacity="0.5" transform="rotate(18 150 120)" />
+            </>
+          )}
         </>
       )}
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CartView } from "@/components/sections/CartView";
 
 export const metadata: Metadata = {
-  title: "Your cart — Dropkey",
+  title: "Your cart",
 };
 
 export default function CartPage() {

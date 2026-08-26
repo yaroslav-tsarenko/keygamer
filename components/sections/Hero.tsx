@@ -3,10 +3,11 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Zap, ShieldCheck, Clock } from "lucide-react";
 import type { Game } from "@/lib/mock-data";
-import { discountPct, money } from "@/lib/mock-data";
+import { discountPct } from "@/lib/mock-data";
 import { PosterArt } from "@/components/ui/PosterArt";
 import { PriceSticker } from "@/components/ui/PriceSticker";
 import { ButtonLink } from "@/components/ui/Button";
+import { Price } from "@/components/ui/Price";
 
 // The one orchestrated home load: staggered, ~500ms total, runs once on mount.
 export function Hero({ game }: { game: Game }) {
@@ -64,11 +65,9 @@ export function Hero({ game }: { game: Game }) {
 
           <motion.div variants={item} className="mt-6 flex flex-wrap items-center gap-4">
             <div className="flex items-baseline gap-3 rounded-[4px] border-ink-3 bg-bone px-4 py-2.5 shadow-box">
-              <span className="font-display text-4xl text-ink">{money(game.price)}</span>
+              <Price eur={game.price} className="font-display text-4xl text-ink" />
               {game.wasPrice && (
-                <span className="font-body text-lg font-bold text-ink-soft line-through decoration-flame decoration-2">
-                  {money(game.wasPrice)}
-                </span>
+                <Price eur={game.wasPrice} className="font-body text-lg font-bold text-ink-soft line-through decoration-flame decoration-2" />
               )}
             </div>
             {pct > 0 && <PriceSticker pct={pct} slug={game.slug} size="lg" />}

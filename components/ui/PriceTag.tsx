@@ -1,5 +1,6 @@
-import { money } from "@/lib/mock-data";
+import { Price } from "@/components/ui/Price";
 
+// Prices are EUR-base; Price converts to the shopper's selected currency.
 export function PriceTag({
   price,
   wasPrice,
@@ -22,11 +23,12 @@ export function PriceTag({
 
   return (
     <div className="flex items-baseline gap-2 font-body">
-      <span className={`font-black tabular-nums text-ink ${now}`}>{money(price)}</span>
+      <Price eur={price} className={`font-black tabular-nums text-ink ${now}`} />
       {wasPrice && wasPrice > price && (
-        <span className={`font-bold tabular-nums text-ink-soft line-through decoration-flame decoration-2 ${was}`}>
-          {money(wasPrice)}
-        </span>
+        <Price
+          eur={wasPrice}
+          className={`font-bold tabular-nums text-ink-soft line-through decoration-flame decoration-2 ${was}`}
+        />
       )}
     </div>
   );

@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Trash2, Tag, ShoppingBag, ArrowRight } from "lucide-react";
-import { MOCK_CART, getGame, money, discountPct } from "@/lib/mock-data";
+import { MOCK_CART, getGame, discountPct } from "@/lib/mock-data";
 import { PosterArt } from "@/components/ui/PosterArt";
 import { QtyStepper } from "@/components/ui/QtyStepper";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
+import { Price } from "@/components/ui/Price";
 
 interface Line {
   slug: string;
@@ -111,13 +112,9 @@ export function CartView() {
                       onChange={(n) => setQty(game.slug, n)}
                     />
                     <div className="text-right">
-                      <span className="block font-body text-xl font-black tabular-nums text-ink">
-                        {money(game.price * line.qty)}
-                      </span>
+                      <Price eur={game.price * line.qty} className="block font-body text-xl font-black tabular-nums text-ink" />
                       {game.wasPrice && (
-                        <span className="text-xs font-bold text-ink-soft line-through">
-                          {money(game.wasPrice * line.qty)}
-                        </span>
+                        <Price eur={game.wasPrice * line.qty} className="text-xs font-bold text-ink-soft line-through" />
                       )}
                     </div>
                   </div>
@@ -174,18 +171,18 @@ export function CartView() {
           <dl className="mt-5 flex flex-col gap-2 border-t border-bone/15 pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-bone/75">Subtotal</dt>
-              <dd className="font-bold tabular-nums">{money(subtotal)}</dd>
+              <dd><Price eur={subtotal} className="font-bold tabular-nums" /></dd>
             </div>
             {savedOnDeals > 0 && (
               <div className="flex justify-between text-gold">
                 <dt>Deal savings</dt>
-                <dd className="font-bold tabular-nums">−{money(savedOnDeals)}</dd>
+                <dd className="font-bold tabular-nums">−<Price eur={savedOnDeals} /></dd>
               </div>
             )}
             {promoOff > 0 && (
               <div className="flex justify-between text-gold">
                 <dt>Promo ({applied})</dt>
-                <dd className="font-bold tabular-nums">−{money(promoOff)}</dd>
+                <dd className="font-bold tabular-nums">−<Price eur={promoOff} /></dd>
               </div>
             )}
             <div className="flex justify-between">
@@ -196,7 +193,7 @@ export function CartView() {
 
           <div className="mt-4 flex items-baseline justify-between border-t border-bone/15 pt-4">
             <span className="text-xl text-bone">Total</span>
-            <span className="font-display text-4xl text-gold">{money(total)}</span>
+            <Price eur={total} className="font-display text-4xl text-gold" />
           </div>
 
           <ButtonLink href="/checkout" variant="flame" size="lg" className="mt-5 w-full">

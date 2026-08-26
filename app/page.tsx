@@ -1,51 +1,35 @@
+import { redirect } from "next/navigation";
 import { Marquee } from "@/components/sections/Marquee";
 import { Hero } from "@/components/sections/Hero";
 import { DealRail } from "@/components/sections/DealRail";
 import { PlatformRow } from "@/components/sections/PlatformRow";
 import { DeliverySteps } from "@/components/sections/DeliverySteps";
-import { Reviews } from "@/components/sections/Reviews";
-import { GAMES, CATEGORIES, featuredGame } from "@/lib/mock-data";
+import { getHomeData } from "@/lib/catalog";
+import { getCurrentUser } from "@/lib/auth";
 
-export default function Home() {
+export default async function Home() {
+  // Signed-in shoppers stay inside their account rather than the public shop.
+  const user = await getCurrentUser();
+  if (user) redirect("/account");
+
+  const { featured, underTen, onSteam, fresh, ticker } = await getHomeData();
+
   return (
     <div className="pb-20">
-      <Marquee />
-      <Hero game={featuredGame} />
+      {ticker.length > 0 && <Marquee items={ticker} />}
+      {featured && <Hero game={featured} />}
 
       <div className="mt-14 space-y-16">
-        <DealRail
-          kicker="−50% and up"
-          title={CATEGORIES[0].title}
-          games={GAMES.filter(CATEGORIES[0].filter)}
-          href="/catalog?deals=1"
-        />
-        <DealRail
-          kicker="2025 / 2026"
-          title={CATEGORIES[1].title}
-          games={GAMES.filter(CATEGORIES[1].filter)}
-        />
+        <DealRail kicker="Under €10" title="Budget keys" games={underTen} href="/catalog" />
+        <DealRail kicker="Fresh releases" title="New this year" games={fresh} href="/catalog" />
 
         <PlatformRow />
 
-        <DealRail
-          kicker="4.5★ and up"
-          title={CATEGORIES[2].title}
-          games={GAMES.filter(CATEGORIES[2].filter)}
-        />
+        <DealRail kicker="Most stocked" title="Popular on Steam" games={onSteam} href="/catalog?platform=Steam" />
       </div>
 
       <div className="mt-16">
         <DeliverySteps />
-      </div>
-
-      <div className="mt-16 space-y-16">
-        <DealRail
-          kicker="Long haul"
-          title={CATEGORIES[3].title}
-          games={GAMES.filter(CATEGORIES[3].filter)}
-          href="/catalog?genre=RPG"
-        />
-        <Reviews />
       </div>
     </div>
   );

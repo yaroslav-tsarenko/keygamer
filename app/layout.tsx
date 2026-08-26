@@ -3,6 +3,9 @@ import { Anton, Archivo } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/sections/Header";
 import { Footer } from "@/components/sections/Footer";
+import { CurrencyProvider } from "@/components/ui/CurrencyProvider";
+import { CookieConsent } from "@/components/sections/CookieConsent";
+import { SITE } from "@/lib/site-config";
 
 const anton = Anton({
   weight: "400",
@@ -18,9 +21,14 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Dropkey — game keys & digital codes",
+  metadataBase: new URL(SITE.url),
+  title: {
+    default: `${SITE.name} — game keys & digital codes`,
+    template: `%s — ${SITE.name}`,
+  },
   description:
-    "The shop floor for digital game keys. Steam, Epic, Xbox, PlayStation, Nintendo and GOG codes, delivered in a minute.",
+    "Buy digital game keys for Steam, Epic, Xbox, PlayStation, Nintendo and GOG — verified codes delivered to your inbox in a minute.",
+  icons: { icon: "/icon.svg" },
 };
 
 export const viewport: Viewport = {
@@ -39,11 +47,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Header />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <Footer />
+        <CurrencyProvider>
+          <Header />
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+          <CookieConsent />
+        </CurrencyProvider>
       </body>
     </html>
   );

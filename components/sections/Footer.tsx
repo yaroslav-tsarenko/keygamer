@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Gamepad2, Zap } from "lucide-react";
-import { PLATFORMS } from "@/lib/mock-data";
+import { Zap } from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
+import { PaymentMarks } from "@/components/ui/PaymentMarks";
+import { SITE, COMPANY, FOOTER_PLATFORMS } from "@/lib/site-config";
 
 const COLS: { title: string; links: { label: string; href: string }[] }[] = [
   {
@@ -17,17 +19,17 @@ const COLS: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: "Support & FAQ", href: "/faq" },
       { label: "How delivery works", href: "/#delivery" },
-      { label: "Regions explained", href: "/faq" },
-      { label: "Refunds", href: "/faq" },
+      { label: "Contact us", href: "/contact" },
+      { label: "Refunds & returns", href: "/legal/returns" },
     ],
   },
   {
-    title: "Account",
+    title: "Legal",
     links: [
-      { label: "Sign in", href: "/auth" },
-      { label: "Create account", href: "/auth" },
-      { label: "Your cart", href: "/cart" },
-      { label: "Order history", href: "/auth" },
+      { label: "Terms of Service", href: "/legal/terms" },
+      { label: "Privacy Policy", href: "/legal/privacy" },
+      { label: "Payment Policy", href: "/legal/payment" },
+      { label: "Warranty", href: "/legal/warranty" },
     ],
   },
 ];
@@ -38,15 +40,10 @@ export function Footer() {
       <div className="mx-auto max-w-[1500px] px-4 py-14 md:px-6">
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-10 w-10 place-items-center rounded-[4px] bg-flame text-bone">
-                <Gamepad2 width={22} height={22} strokeWidth={2.5} />
-              </span>
-              <span className="font-display text-3xl">DROPKEY</span>
-            </div>
+            <Logo tone="bone" />
             <p className="mt-4 max-w-xs text-sm text-bone/70">
               A shop floor for digital game keys. Buy a code, redeem it, keep the
-              game. Every key sold once, delivered in a minute.
+              game. Every key verified, delivered in a minute.
             </p>
             <p className="mt-4 inline-flex items-center gap-2 rounded-[3px] bg-flame px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
               <Zap width={13} height={13} strokeWidth={3} /> Instant delivery
@@ -76,7 +73,7 @@ export function Footer() {
           <span className="mr-2 text-xs font-bold uppercase tracking-wider text-bone/60">
             Keys for
           </span>
-          {PLATFORMS.map((p) => (
+          {FOOTER_PLATFORMS.map((p) => (
             <span
               key={p}
               className="rounded-[3px] border border-bone/25 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-bone/80"
@@ -86,12 +83,30 @@ export function Footer() {
           ))}
         </div>
 
+        {/* legal entity + payment marks */}
+        <div className="mt-8 flex flex-col gap-6 border-t border-bone/15 pt-6 md:flex-row md:items-end md:justify-between">
+          <div className="text-xs leading-relaxed text-bone/60">
+            <p className="font-bold text-bone/80">{COMPANY.legalName}</p>
+            <p>Registration number: {COMPANY.regNumber}</p>
+            <p>{COMPANY.address}</p>
+            <p>
+              <a href={`mailto:${COMPANY.email}`} className="hover:text-bone">
+                {COMPANY.email}
+              </a>
+            </p>
+          </div>
+          <PaymentMarks />
+        </div>
+
         <div className="mt-8 flex flex-col justify-between gap-2 text-xs text-bone/50 md:flex-row">
-          <p>© {new Date().getFullYear()} Dropkey. Demo storefront — titles and prices are invented.</p>
+          <p>
+            © {new Date().getFullYear()} {COMPANY.legalName}. All rights reserved.
+            Trading as {SITE.name}.
+          </p>
           <p className="flex gap-4">
-            <Link href="/faq" className="hover:text-bone">Terms</Link>
-            <Link href="/faq" className="hover:text-bone">Privacy</Link>
-            <Link href="/faq" className="hover:text-bone">Cookies</Link>
+            <Link href="/legal/terms" className="hover:text-bone">Terms</Link>
+            <Link href="/legal/privacy" className="hover:text-bone">Privacy</Link>
+            <Link href="/legal/cookies" className="hover:text-bone">Cookies</Link>
           </p>
         </div>
       </div>

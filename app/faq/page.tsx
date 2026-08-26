@@ -4,7 +4,7 @@ import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
-  title: "Support & FAQ — Dropkey",
+  title: "Support & FAQ",
   description: "Answers on delivery, regions, redeeming keys and refunds.",
 };
 
@@ -37,20 +37,17 @@ export default function FaqPage() {
             <ul className="mt-5 flex flex-col gap-3 text-sm">
               <li className="flex items-center gap-3">
                 <Mail width={17} height={17} className="text-gold" />
-                <span className="font-semibold">help@dropkey.example</span>
+                <span className="font-semibold">info@blistartekeys.com</span>
               </li>
               <li className="flex items-center gap-3">
                 <Clock width={17} height={17} className="text-gold" />
-                <span className="font-semibold">Replies within 2 hours, 7 days a week</span>
+                <span className="font-semibold">Mon–Fri, 09:00–18:00 (EET)</span>
               </li>
             </ul>
 
-            <ButtonLink href="/auth" variant="gold" size="md" className="mt-6 w-full">
-              Open a ticket
+            <ButtonLink href="/contact" variant="gold" size="md" className="mt-6 w-full">
+              Contact us
             </ButtonLink>
-            <p className="mt-3 text-center text-xs text-bone/50">
-              Demo contact card — links don&apos;t send.
-            </p>
           </div>
         </aside>
       </div>

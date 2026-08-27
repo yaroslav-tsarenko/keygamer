@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb, type UserRow } from "@/lib/db";
+import { db, type UserRow } from "@/lib/db";
 import { verifyPassword, createSession } from "@/lib/auth";
 
 export async function POST(req: Request) {
@@ -8,9 +8,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
   }
   const email = body.email.trim().toLowerCase();
-  const user = getDb().prepare("SELECT * FROM users WHERE email = ?").get(email) as
-    | UserRow
-    | undefined;
+  const sql = await db();
+  const [user] = (await sql`SELECT * FROM users WHERE email = ${email}`) as UserRow[];
   if (!user || !verifyPassword(body.password, user.password_hash)) {
     return NextResponse.json({ error: "Wrong email or password" }, { status: 401 });
   }

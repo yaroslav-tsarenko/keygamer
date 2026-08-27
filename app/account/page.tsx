@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Wallet, Package, KeyRound, ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { db } from "@/lib/db";
 import { Price } from "@/components/ui/Price";
 import { LogoutButton } from "@/components/sections/LogoutButton";
 import { TopUp } from "@/components/sections/TopUp";
@@ -34,18 +34,19 @@ export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth");
 
-  const db = getDb();
-  const orders = db
-    .prepare("SELECT id, total_eur, currency, status, created_at FROM orders WHERE user_id = ? ORDER BY created_at DESC")
-    .all(user.id) as OrderRow[];
-  const items = db
-    .prepare(
-      "SELECT oi.order_id, oi.name, oi.qty, oi.game_key FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.user_id = ?",
-    )
-    .all(user.id) as ItemRow[];
-  const ledger = db
-    .prepare("SELECT kind, amount_eur, note, created_at FROM ledger WHERE user_id = ? ORDER BY created_at DESC")
-    .all(user.id) as LedgerRow[];
+  const sql = await db();
+  const orders = (await sql`
+    SELECT id, total_eur, currency, status, created_at::text AS created_at
+    FROM orders WHERE user_id = ${user.id} ORDER BY created_at DESC
+  `) as OrderRow[];
+  const items = (await sql`
+    SELECT oi.order_id, oi.name, oi.qty, oi.game_key
+    FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.user_id = ${user.id}
+  `) as ItemRow[];
+  const ledger = (await sql`
+    SELECT kind, amount_eur, note, created_at::text AS created_at
+    FROM ledger WHERE user_id = ${user.id} ORDER BY created_at DESC
+  `) as LedgerRow[];
   const countryName = COUNTRIES.find((c) => c.code === user.country)?.name ?? user.country;
 
   return (

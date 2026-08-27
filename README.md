@@ -22,7 +22,7 @@ npm run build    # production build
 ```
 
 Stack: Next.js 16 (App Router, TypeScript), Tailwind CSS v4, `framer-motion`,
-`lucide-react`, `better-sqlite3`, `nodemailer`, `pdfkit`. Fonts: Anton (display)
+`lucide-react`, `@neondatabase/serverless`, `nodemailer`, `pdfkit`. Fonts: Anton (display)
 + Archivo (body) via `next/font`.
 
 ## Environment
@@ -33,7 +33,7 @@ All secrets live in `.env.local` (never committed). Keys:
 |-----|---------|
 | `NEXT_PUBLIC_SITE_URL` / `NEXT_PUBLIC_SITE_NAME` | Public site identity |
 | `AUTH_SECRET` | 32+ byte secret signing session/token cookies |
-| `DATABASE_FILE` | SQLite file path (default `./data/blistartek.db`) |
+| `DATABASE_URL` | Neon serverless Postgres connection string (from the Vercel Marketplace) |
 | `SMTP_HOST/PORT/SECURE/USER/PASS` / `MAIL_FROM` | Transactional email (Spacemail, STARTTLS on 587) |
 | `KINGUIN_API_KEY` | ESA Integration API key (store #7375 «cartridge-club») |
 | `KINGUIN_API_BASE` | `https://gateway.kinguin.net/esa/api/v1` (the `www` host is Cloudflare-gated) |

@@ -1,15 +1,39 @@
 "use client";
 
-import { ShoppingCart, Zap, ShieldCheck, Heart } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ShoppingCart, Zap, ShieldCheck, Heart, Check } from "lucide-react";
 import type { Game } from "@/lib/mock-data";
 import { discountPct } from "@/lib/mock-data";
 import { PriceTag } from "@/components/ui/PriceTag";
 import { PriceSticker } from "@/components/ui/PriceSticker";
 import { QtyStepper } from "@/components/ui/QtyStepper";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { useCart } from "@/components/ui/CartProvider";
+import { useWishlist } from "@/components/ui/WishlistProvider";
 
 export function ProductBuyBox({ game }: { game: Game }) {
   const pct = discountPct(game);
+  const router = useRouter();
+  const { add } = useCart();
+  const { has, toggle } = useWishlist();
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+  const saved = has(game.slug);
+
+  const isPreorder = game.kind === "Pre-order";
+
+  function addToCart() {
+    add(game, qty);
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 2200);
+  }
+
+  function buyNow() {
+    add(game, qty);
+    router.push("/checkout");
+  }
 
   return (
     <div className="rounded-[6px] border-ink-3 bg-card p-5 shadow-box-lg">
@@ -20,31 +44,48 @@ export function ProductBuyBox({ game }: { game: Game }) {
 
       <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-teal">
         <Zap width={15} height={15} strokeWidth={3} />
-        {game.kind === "Pre-order" ? "Key ships on launch day" : "In stock · delivered in a minute"}
+        {isPreorder ? "Key ships on launch day" : "In stock · delivered in a minute"}
       </p>
 
       <div className="mt-5 flex items-center gap-3">
         <span className="text-sm font-bold uppercase tracking-wide text-ink-soft">Qty</span>
-        <QtyStepper />
+        <QtyStepper onChange={setQty} />
       </div>
 
       <div className="mt-5 flex flex-col gap-3">
-        <ButtonLink href="/cart" variant="flame" size="lg" className="w-full">
-          <ShoppingCart width={18} height={18} strokeWidth={2.5} />
-          {game.kind === "Pre-order" ? "Pre-order key" : "Add to cart"}
-        </ButtonLink>
+        <Button type="button" onClick={addToCart} variant={added ? "gold" : "flame"} size="lg" className="w-full">
+          {added ? (
+            <>
+              <Check width={18} height={18} strokeWidth={3} /> Added to cart
+            </>
+          ) : (
+            <>
+              <ShoppingCart width={18} height={18} strokeWidth={2.5} />
+              {isPreorder ? "Pre-order key" : "Add to cart"}
+            </>
+          )}
+        </Button>
         <div className="flex gap-3">
-          <ButtonLink href="/checkout" variant="ink" size="md" className="flex-1">
+          <Button type="button" onClick={buyNow} variant="ink" size="md" className="flex-1">
             Buy now
-          </ButtonLink>
+          </Button>
           <button
             type="button"
-            aria-label="Save to wishlist"
-            className="grid h-auto w-12 place-items-center rounded-[3px] border-ink-2 bg-bone shadow-box-sm transition-transform hover:-translate-y-0.5"
+            onClick={() => toggle(game.slug)}
+            aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+            aria-pressed={saved}
+            className={`grid h-auto w-12 place-items-center rounded-[3px] border-ink-2 shadow-box-sm transition-transform hover:-translate-y-0.5 ${
+              saved ? "bg-flame text-bone" : "bg-bone text-ink"
+            }`}
           >
-            <Heart width={18} height={18} strokeWidth={2.5} />
+            <Heart width={18} height={18} strokeWidth={2.5} fill={saved ? "currentColor" : "none"} />
           </button>
         </div>
+        {added && (
+          <Link href="/cart" className="text-center text-sm font-bold uppercase tracking-wide text-ink underline-offset-4 hover:underline">
+            View cart →
+          </Link>
+        )}
       </div>
 
       <p className="mt-5 flex items-center gap-2 border-t-2 border-ink/10 pt-4 text-xs font-semibold text-ink-soft">

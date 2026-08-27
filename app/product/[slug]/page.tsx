@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getCatalog, getCatalogGame } from "@/lib/catalog";
-import { PosterArt } from "@/components/ui/PosterArt";
+import { PosterZoom } from "@/components/ui/PosterZoom";
 import { Badge } from "@/components/ui/Badge";
 import { ProductBuyBox } from "@/components/sections/ProductBuyBox";
 import { ProductTabs } from "@/components/sections/ProductTabs";
@@ -59,7 +59,7 @@ export default async function ProductPage({
         <div className="mx-auto w-full max-w-[420px] lg:sticky lg:top-28 lg:self-start">
           <div className="overflow-hidden rounded-[6px] border-[4px] border-ink bg-ink shadow-box-lg">
             <div className="aspect-[3/4] w-full">
-              <PosterArt game={game} priority className="h-full w-full" />
+              <PosterZoom game={game} />
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">

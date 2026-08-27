@@ -4,6 +4,8 @@ import "./globals.css";
 import { Header } from "@/components/sections/Header";
 import { Footer } from "@/components/sections/Footer";
 import { CurrencyProvider } from "@/components/ui/CurrencyProvider";
+import { CartProvider } from "@/components/ui/CartProvider";
+import { WishlistProvider } from "@/components/ui/WishlistProvider";
 import { CookieConsent } from "@/components/sections/CookieConsent";
 import { SITE } from "@/lib/site-config";
 
@@ -48,12 +50,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <CurrencyProvider>
-          <Header />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <CookieConsent />
+          <CartProvider>
+            <WishlistProvider>
+              <Header />
+              <main id="main" className="flex-1">
+                {children}
+              </main>
+              <Footer />
+              <CookieConsent />
+            </WishlistProvider>
+          </CartProvider>
         </CurrencyProvider>
       </body>
     </html>

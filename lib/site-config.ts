@@ -109,3 +109,18 @@ export const COUNTRIES: { code: string; name: string; dial: string }[] = [
 ].filter((c) => !BLOCKED_COUNTRIES.includes(c.code as (typeof BLOCKED_COUNTRIES)[number]));
 
 export const FOOTER_PLATFORMS = ["Steam", "Epic", "Xbox", "PlayStation", "Nintendo", "GOG"] as const;
+
+// Live promo codes. Keys are the codes shoppers type at the cart; the value is
+// the fraction off the subtotal. Validated against this set — unknown codes are
+// rejected instead of silently applying a discount.
+export const PROMO_CODES: Record<string, number> = {
+  BLK10: 0.1,
+  WELCOME5: 0.05,
+  KEYS15: 0.15,
+};
+
+export function lookupPromo(code: string): { code: string; off: number } | null {
+  const normalised = code.trim().toUpperCase();
+  const off = PROMO_CODES[normalised];
+  return off ? { code: normalised, off } : null;
+}

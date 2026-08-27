@@ -10,8 +10,8 @@ const COLS: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: "All keys", href: "/catalog" },
       { label: "Deals", href: "/catalog?deals=1" },
-      { label: "Pre-orders", href: "/catalog?kind=Pre-order" },
-      { label: "Gift cards", href: "/catalog?kind=Gift+card" },
+      { label: "Pre-orders", href: "/catalog?q=pre-order" },
+      { label: "Gift cards", href: "/catalog?q=gift+card" },
     ],
   },
   {

@@ -3,42 +3,43 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Trash2, Tag, ShoppingBag, ArrowRight } from "lucide-react";
-import { MOCK_CART, getGame, discountPct } from "@/lib/mock-data";
+import { discountPct } from "@/lib/mock-data";
+import { lookupPromo } from "@/lib/site-config";
 import { PosterArt } from "@/components/ui/PosterArt";
 import { QtyStepper } from "@/components/ui/QtyStepper";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
-
-interface Line {
-  slug: string;
-  qty: number;
-}
+import { useCart } from "@/components/ui/CartProvider";
 
 export function CartView() {
-  const [lines, setLines] = useState<Line[]>(MOCK_CART);
+  const { lines, subtotalEur, setQty, remove, ready } = useCart();
   const [promo, setPromo] = useState("");
-  const [applied, setApplied] = useState<string | null>(null);
+  const [applied, setApplied] = useState<{ code: string; off: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
 
-  const items = lines
-    .map((l) => ({ line: l, game: getGame(l.slug)! }))
-    .filter((x) => x.game);
+  function applyPromo() {
+    const hit = lookupPromo(promo);
+    if (!hit) {
+      setApplied(null);
+      setPromoError("That code isn’t valid. Try BLK10.");
+      return;
+    }
+    setApplied(hit);
+    setPromoError(null);
+  }
 
-  const subtotal = items.reduce((s, x) => s + x.game.price * x.line.qty, 0);
-  const listTotal = items.reduce(
-    (s, x) => s + (x.game.wasPrice ?? x.game.price) * x.line.qty,
-    0,
-  );
-  const savedOnDeals = listTotal - subtotal;
-  const promoOff = applied ? subtotal * 0.1 : 0;
-  const total = subtotal - promoOff;
+  const listTotal = lines.reduce((s, l) => s + (l.game.wasPrice ?? l.game.price) * l.qty, 0);
+  const savedOnDeals = listTotal - subtotalEur;
+  const promoOff = applied ? subtotalEur * applied.off : 0;
+  const total = subtotalEur - promoOff;
 
-  const setQty = (slug: string, qty: number) =>
-    setLines((ls) => ls.map((l) => (l.slug === slug ? { ...l, qty } : l)));
-  const remove = (slug: string) =>
-    setLines((ls) => ls.filter((l) => l.slug !== slug));
+  // Avoid flashing the empty state before localStorage is read.
+  if (!ready) {
+    return <div className="py-16" aria-busy="true" />;
+  }
 
-  if (items.length === 0) {
+  if (lines.length === 0) {
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
         <div className="mx-auto grid h-20 w-20 place-items-center rounded-[6px] border-ink-3 bg-gold shadow-box">
@@ -66,7 +67,7 @@ export function CartView() {
       {/* line items */}
       <div>
         <ul className="flex flex-col gap-4">
-          {items.map(({ line, game }) => {
+          {lines.map(({ game, qty }) => {
             const pct = discountPct(game);
             return (
               <li
@@ -108,13 +109,13 @@ export function CartView() {
 
                   <div className="mt-3 flex items-end justify-between gap-2">
                     <QtyStepper
-                      initial={line.qty}
+                      initial={qty}
                       onChange={(n) => setQty(game.slug, n)}
                     />
                     <div className="text-right">
-                      <Price eur={game.price * line.qty} className="block font-body text-xl font-black tabular-nums text-ink" />
+                      <Price eur={game.price * qty} className="block font-body text-xl font-black tabular-nums text-ink" />
                       {game.wasPrice && (
-                        <Price eur={game.wasPrice * line.qty} className="text-xs font-bold text-ink-soft line-through" />
+                        <Price eur={game.wasPrice * qty} className="text-xs font-bold text-ink-soft line-through" />
                       )}
                     </div>
                   </div>
@@ -149,13 +150,13 @@ export function CartView() {
                   id="promo"
                   value={promo}
                   onChange={(e) => setPromo(e.target.value)}
-                  placeholder="DROP10"
+                  placeholder="BLK10"
                   className="w-full bg-transparent py-2 text-sm font-bold uppercase tracking-wide text-bone outline-none placeholder:text-bone/40"
                 />
               </div>
               <button
                 type="button"
-                onClick={() => setApplied(promo.trim() ? promo.trim().toUpperCase() : "DROP10")}
+                onClick={applyPromo}
                 className="rounded-[3px] bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wide text-ink"
               >
                 Apply
@@ -163,15 +164,18 @@ export function CartView() {
             </div>
             {applied && (
               <p className="mt-2 text-xs font-bold text-gold">
-                Code {applied} applied — 10% off this order.
+                Code {applied.code} applied — {Math.round(applied.off * 100)}% off this order.
               </p>
+            )}
+            {promoError && (
+              <p className="mt-2 text-xs font-bold text-flame">{promoError}</p>
             )}
           </div>
 
           <dl className="mt-5 flex flex-col gap-2 border-t border-bone/15 pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-bone/75">Subtotal</dt>
-              <dd><Price eur={subtotal} className="font-bold tabular-nums" /></dd>
+              <dd><Price eur={subtotalEur} className="font-bold tabular-nums" /></dd>
             </div>
             {savedOnDeals > 0 && (
               <div className="flex justify-between text-gold">
@@ -179,9 +183,9 @@ export function CartView() {
                 <dd className="font-bold tabular-nums">−<Price eur={savedOnDeals} /></dd>
               </div>
             )}
-            {promoOff > 0 && (
+            {applied && promoOff > 0 && (
               <div className="flex justify-between text-gold">
-                <dt>Promo ({applied})</dt>
+                <dt>Promo ({applied.code})</dt>
                 <dd className="font-bold tabular-nums">−<Price eur={promoOff} /></dd>
               </div>
             )}

@@ -2,20 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
-import { Menu, X, Search, ShoppingCart, Wallet } from "lucide-react";
-import { MOCK_CART } from "@/lib/mock-data";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, X, Search, ShoppingCart, Wallet, CircleUserRound } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { CurrencySwitcher } from "@/components/ui/CurrencySwitcher";
 import { Price } from "@/components/ui/Price";
+import { useCart } from "@/components/ui/CartProvider";
 
 const NAV = [
   { href: "/catalog", label: "Catalog" },
   { href: "/catalog?deals=1", label: "Deals" },
   { href: "/faq", label: "Support" },
 ];
-
-const cartCount = MOCK_CART.reduce((n, l) => n + l.qty, 0);
 
 interface Me {
   firstName: string;
@@ -26,6 +24,15 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
+  const { count: cartCount } = useCart();
+
+  function search(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const q = new FormData(e.currentTarget).get("q")?.toString().trim();
+    setOpen(false);
+    router.push(q ? `/catalog?q=${encodeURIComponent(q)}` : "/catalog");
+  }
 
   // Hydrate auth state on mount so storefront pages stay statically rendered.
   useEffect(() => {
@@ -52,15 +59,18 @@ export function Header() {
         </Link>
 
         {/* desktop search */}
-        <div className="ml-2 hidden flex-1 items-center gap-2 rounded-[4px] border-ink-2 bg-bone px-3 py-2 shadow-box-sm md:flex">
-          <Search width={18} height={18} className="text-ink-soft" />
+        <form onSubmit={search} className="ml-2 hidden flex-1 items-center gap-2 rounded-[4px] border-ink-2 bg-bone px-3 py-2 shadow-box-sm md:flex">
+          <button type="submit" aria-label="Search" className="shrink-0 text-ink-soft">
+            <Search width={18} height={18} />
+          </button>
           <input
             type="search"
+            name="q"
             placeholder="Search 120,000+ keys — try “Ashfall”"
             className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-ink-soft/70"
             aria-label="Search the store"
           />
-        </div>
+        </form>
 
         <nav className="ml-auto hidden items-center gap-1 md:flex">
           {NAV.map((n) => {
@@ -96,15 +106,27 @@ export function Header() {
           )}
         </Link>
 
-        {/* account (desktop) — balance chip when signed in, else sign-in CTA */}
+        {/* account (desktop) — balance chip + explicit account icon when signed
+            in, else sign-in CTA */}
         {me ? (
-          <Link
-            href="/account"
-            className="hidden shrink-0 items-center gap-2 rounded-[3px] border-ink-2 bg-ink px-3 py-2 text-sm font-bold uppercase tracking-wide text-bone shadow-box-sm md:inline-flex"
-          >
-            <Wallet width={15} height={15} strokeWidth={2.5} className="text-gold" />
-            <Price eur={me.balanceEur} className="tabular-nums text-gold" />
-          </Link>
+          <>
+            <Link
+              href="/account"
+              className="hidden shrink-0 items-center gap-2 rounded-[3px] border-ink-2 bg-ink px-3 py-2 text-sm font-bold uppercase tracking-wide text-bone shadow-box-sm md:inline-flex"
+              aria-label="Your balance"
+            >
+              <Wallet width={15} height={15} strokeWidth={2.5} className="text-gold" />
+              <Price eur={me.balanceEur} className="tabular-nums text-gold" />
+            </Link>
+            <Link
+              href="/account"
+              className="hidden shrink-0 place-items-center rounded-[4px] border-ink-2 bg-teal text-bone shadow-box-sm transition-transform hover:-translate-y-0.5 md:grid md:h-10 md:w-10"
+              aria-label="Your account"
+              title="Your account"
+            >
+              <CircleUserRound width={20} height={20} strokeWidth={2.5} />
+            </Link>
+          </>
         ) : (
           <Link
             href="/auth"
@@ -127,15 +149,18 @@ export function Header() {
 
       {/* mobile search row */}
       <div className="border-t-2 border-ink/15 px-4 py-2 md:hidden">
-        <div className="flex items-center gap-2 rounded-[4px] border-ink-2 bg-bone px-3 py-2">
-          <Search width={16} height={16} className="text-ink-soft" />
+        <form onSubmit={search} className="flex items-center gap-2 rounded-[4px] border-ink-2 bg-bone px-3 py-2">
+          <button type="submit" aria-label="Search" className="shrink-0 text-ink-soft">
+            <Search width={16} height={16} />
+          </button>
           <input
             type="search"
+            name="q"
             placeholder="Search keys…"
             className="w-full bg-transparent text-sm outline-none placeholder:text-ink-soft/70"
             aria-label="Search the store"
           />
-        </div>
+        </form>
       </div>
 
       {/* mobile drawer */}

@@ -90,6 +90,13 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+// First non-empty URL string from the candidates (empty strings are common in
+// Kinguin's payload, so `??` alone would latch onto a "" and blur the image).
+function firstUrl(...vals: unknown[]): string | null {
+  for (const v of vals) if (typeof v === "string" && v.trim() !== "") return v;
+  return null;
+}
+
 function slugify(name: string, id: string): string {
   return (
     name
@@ -107,11 +114,12 @@ function normalise(raw: any): KinguinProduct {
   const id = String(raw.kinguinId ?? raw.productId ?? raw.id ?? "");
   const name = String(raw.name ?? raw.originalName ?? "Unknown title");
   const images = raw.images ?? {};
-  const cover =
-    images.cover?.url ?? images.cover?.thumbnail ?? raw.coverImage ?? raw.image ?? null;
   const screenshots: string[] = Array.isArray(images.screenshots)
-    ? images.screenshots.map((s: any) => s?.url ?? s?.thumbnail).filter(Boolean)
+    ? images.screenshots.map((s: any) => firstUrl(s?.url, s?.thumbnail)).filter(Boolean)
     : [];
+  // Prefer the high-res cover, then a sharp 1024px screenshot. The tiny cover
+  // thumbnail is a last resort so cards never upscale a blurry image.
+  const cover = firstUrl(images.cover?.url, screenshots[0], images.cover?.thumbnail, raw.coverImage, raw.image);
   return {
     id,
     slug: slugify(name, id),

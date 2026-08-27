@@ -1,6 +1,10 @@
 import "server-only";
-import { type Game, type Platform, type Genre, type Region } from "@/lib/mock-data";
+import { type Game, type Platform, type Genre, type Region, type ProductKind } from "@/lib/mock-data";
 import { listProducts, getProduct, isKinguinConfigured, type KinguinProduct } from "@/lib/kinguin";
+
+// Retail markup applied on top of Kinguin's cheapest offer (their price is our
+// cost). 1.30 = +30%. Change here and every quoted price on the site shifts.
+const MARKUP = 1.3;
 
 // Server-side catalog. Pulls live products from Kinguin when configured and
 // maps them onto our `Game` shape so the existing UI renders unchanged. Falls
@@ -35,6 +39,23 @@ function mapRegion(raw: string): Region {
   return "Global";
 }
 
+function mapKind(name: string): ProductKind {
+  const n = name.toLowerCase();
+  if (n.includes("gift card") || n.includes("gift code") || n.includes("wallet") || n.includes("psn") && n.includes("card"))
+    return "Gift card";
+  if (n.includes("pre-order") || n.includes("pre order") || n.includes("preorder"))
+    return "Pre-order";
+  if (n.includes(" dlc") || n.includes("season pass") || n.includes("expansion") || n.includes("add-on"))
+    return "DLC";
+  return "Game";
+}
+
+// Cost → retail: apply the markup, then round to a tidy .x9 style price point.
+function retail(costEur: number): number {
+  const marked = costEur * MARKUP;
+  return Math.round(marked * 100) / 100;
+}
+
 function toGame(p: KinguinProduct): Game {
   const h = hash(p.id);
   return {
@@ -43,8 +64,8 @@ function toGame(p: KinguinProduct): Game {
     platform: mapPlatform(p.platform),
     region: mapRegion(p.region),
     genre: (p.genres[0] as Genre) ?? "Action",
-    kind: "Game",
-    price: p.priceEur,
+    kind: mapKind(p.name),
+    price: retail(p.priceEur),
     wasPrice: null,
     rating: 0,
     reviews: 0,
@@ -56,10 +77,33 @@ function toGame(p: KinguinProduct): Game {
 }
 
 // Live-only catalog: only real Kinguin products are shown. No mock fallback.
-export async function getCatalog(limit = 48): Promise<{ games: Game[]; live: boolean }> {
+// `platform`/`q` are pushed down to Kinguin so filtered pages (e.g. a platform
+// tile) come back populated instead of empty.
+export interface CatalogQuery {
+  limit?: number;
+  platform?: string;
+  q?: string;
+}
+
+// Our canonical platform names differ from the exact strings Kinguin filters on
+// (e.g. "Xbox" → "Xbox One", "GOG" → "GOG.com"), so translate before querying.
+const KINGUIN_PLATFORM: Record<string, string> = {
+  Steam: "Steam",
+  Epic: "Epic Games",
+  Xbox: "Xbox One",
+  PlayStation: "PlayStation",
+  Nintendo: "Nintendo",
+  GOG: "GOG.com",
+};
+
+export async function getCatalog(
+  opts: CatalogQuery | number = {},
+): Promise<{ games: Game[]; live: boolean }> {
+  const { limit = 48, platform, q } = typeof opts === "number" ? { limit: opts } : opts;
   if (!isKinguinConfigured()) return { games: [], live: false };
   try {
-    const page = await listProducts({ limit });
+    const kinguinPlatform = platform ? (KINGUIN_PLATFORM[platform] ?? platform) : undefined;
+    const page = await listProducts({ limit, platform: kinguinPlatform, name: q });
     const games = page.items.filter((i) => i.priceEur > 0 && i.qty > 0).map(toGame);
     return { games, live: true };
   } catch (e) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { getDb } from "@/lib/db";
+import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { orderKeys, isKinguinConfigured } from "@/lib/kinguin";
 import { buildInvoice } from "@/lib/invoice";
@@ -63,26 +63,24 @@ export async function POST(req: Request) {
     lines.push({ ...item, key });
   }
 
-  // Persist order
-  const db = getDb();
-  const tx = db.transaction(() => {
-    db.prepare(
-      "INSERT INTO orders (id, user_id, email, total_eur, currency, status) VALUES (?, ?, ?, ?, ?, 'paid')",
-    ).run(orderId, user?.id ?? null, email, total, currency);
-    const insItem = db.prepare(
-      "INSERT INTO order_items (order_id, product_id, name, qty, price_eur, game_key) VALUES (?, ?, ?, ?, ?, ?)",
+  // Persist order atomically
+  const sql = await db();
+  const statements = [
+    sql`INSERT INTO orders (id, user_id, email, total_eur, currency, status) VALUES (${orderId}, ${user?.id ?? null}, ${email}, ${total}, ${currency}, 'paid')`,
+    ...lines.map(
+      (l) =>
+        sql`INSERT INTO order_items (order_id, product_id, name, qty, price_eur, game_key) VALUES (${orderId}, ${l.productId}, ${l.name}, ${l.qty}, ${l.priceEur}, ${l.key})`,
+    ),
+  ];
+  if (user) {
+    // Keep the wallet balance and the ledger in agreement: a purchase both
+    // records a spend row and draws the same amount down from the balance.
+    statements.push(
+      sql`UPDATE users SET balance_eur = balance_eur - ${total} WHERE id = ${user.id}`,
+      sql`INSERT INTO ledger (user_id, kind, amount_eur, note) VALUES (${user.id}, 'purchase', ${-total}, ${`Order ${orderId}`})`,
     );
-    for (const l of lines) insItem.run(orderId, l.productId, l.name, l.qty, l.priceEur, l.key);
-    if (user) {
-      // Keep the wallet balance and the ledger in agreement: a purchase both
-      // records a spend row and draws the same amount down from the balance.
-      db.prepare("UPDATE users SET balance_eur = balance_eur - ? WHERE id = ?").run(total, user.id);
-      db.prepare(
-        "INSERT INTO ledger (user_id, kind, amount_eur, note) VALUES (?, 'purchase', ?, ?)",
-      ).run(user.id, -total, `Order ${orderId}`);
-    }
-  });
-  tx();
+  }
+  await sql.transaction(statements);
 
   // Invoice + delivery email (non-blocking on email failure)
   try {

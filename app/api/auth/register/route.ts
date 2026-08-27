@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { db } from "@/lib/db";
 import { hashPassword, createSession } from "@/lib/auth";
 import { sendWelcomeEmail } from "@/lib/email";
 import { COUNTRIES } from "@/lib/site-config";
@@ -38,32 +38,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "We can't ship to the selected country" }, { status: 400 });
   }
 
-  const db = getDb();
-  const exists = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+  const sql = await db();
+  const [exists] = await sql`SELECT id FROM users WHERE email = ${email}`;
   if (exists) {
     return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
   }
 
-  const info = db
-    .prepare(
-      `INSERT INTO users
-       (email, password_hash, first_name, last_name, phone, birth_date, street, city, country, postal_code)
-       VALUES (@email, @hash, @firstName, @lastName, @phone, @birthDate, @street, @city, @country, @postalCode)`,
+  const [created] = (await sql`
+    INSERT INTO users
+      (email, password_hash, first_name, last_name, phone, birth_date, street, city, country, postal_code)
+    VALUES (
+      ${email},
+      ${hashPassword(body.password)},
+      ${body.firstName.trim()},
+      ${body.lastName.trim()},
+      ${body.phone.trim()},
+      ${body.birthDate.trim()},
+      ${body.street.trim()},
+      ${body.city.trim()},
+      ${body.country},
+      ${body.postalCode.trim()}
     )
-    .run({
-      email,
-      hash: hashPassword(body.password),
-      firstName: body.firstName.trim(),
-      lastName: body.lastName.trim(),
-      phone: body.phone.trim(),
-      birthDate: body.birthDate.trim(),
-      street: body.street.trim(),
-      city: body.city.trim(),
-      country: body.country,
-      postalCode: body.postalCode.trim(),
-    });
+    RETURNING id
+  `) as { id: number }[];
 
-  await createSession(Number(info.lastInsertRowid));
+  await createSession(created.id);
 
   // Welcome email — non-blocking; registration still succeeds if SMTP fails.
   sendWelcomeEmail(email, body.firstName.trim()).catch((e) =>

@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Lock, Loader2, AlertCircle, Mail, KeyRound, CheckCircle2 } from "lucide-react";
-import { MOCK_CART, getGame } from "@/lib/mock-data";
+import { Lock, Loader2, AlertCircle, Mail, KeyRound, CheckCircle2, ShoppingBag } from "lucide-react";
 import { PosterArt } from "@/components/ui/PosterArt";
 import { Price } from "@/components/ui/Price";
 import { PaymentMarks } from "@/components/ui/PaymentMarks";
+import { ButtonLink } from "@/components/ui/Button";
 import { useCurrency } from "@/components/ui/CurrencyProvider";
+import { useCart } from "@/components/ui/CartProvider";
 import { COMPANY } from "@/lib/site-config";
 
 interface IssuedKey {
@@ -17,6 +18,7 @@ interface IssuedKey {
 
 export function CheckoutForm() {
   const { currency } = useCurrency();
+  const { lines, subtotalEur, clear, ready } = useCart();
   const [email, setEmail] = useState("");
   const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,13 +29,12 @@ export function CheckoutForm() {
   const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const emailError = touched && !emailValid;
 
-  const items = MOCK_CART.map((l) => ({ line: l, game: getGame(l.slug)! }));
-  const total = items.reduce((s, x) => s + x.game.price * x.line.qty, 0);
+  const total = subtotalEur;
 
   async function placeOrder() {
     setTouched(true);
     setError(null);
-    if (!emailValid || !agree) return;
+    if (!emailValid || !agree || lines.length === 0) return;
     setLoading(true);
     const res = await fetch("/api/checkout", {
       method: "POST",
@@ -41,11 +42,12 @@ export function CheckoutForm() {
       body: JSON.stringify({
         email: email.trim(),
         currency,
-        items: items.map((x) => ({
-          productId: x.game.slug,
-          name: x.game.title,
-          qty: x.line.qty,
-          priceEur: x.game.price,
+        items: lines.map((l) => ({
+          // slug is `name-<kinguinId>`; the trailing segment is the order id.
+          productId: l.game.slug.split("-").pop() ?? l.game.slug,
+          name: l.game.title,
+          qty: l.qty,
+          priceEur: l.game.price,
         })),
       }),
     });
@@ -55,7 +57,29 @@ export function CheckoutForm() {
       return;
     }
     const data = await res.json();
+    clear();
     setDone({ orderId: data.orderId, keys: data.keys });
+  }
+
+  // Nothing to pay for — steer the shopper back to the shelf instead of a
+  // zero-total order.
+  if (ready && lines.length === 0 && !done) {
+    return (
+      <div className="mx-auto max-w-xl py-16 text-center">
+        <div className="mx-auto grid h-20 w-20 place-items-center rounded-[6px] border-ink-3 bg-gold shadow-box">
+          <ShoppingBag width={38} height={38} strokeWidth={2.5} />
+        </div>
+        <h2 className="mt-6 text-giant text-ink">Nothing to check out</h2>
+        <p className="mx-auto mt-3 max-w-sm font-semibold text-ink-soft">
+          Your cart is empty. Add a key to the counter and come back.
+        </p>
+        <div className="mt-7 flex justify-center">
+          <ButtonLink href="/catalog" variant="flame" size="lg">
+            Browse the shelf
+          </ButtonLink>
+        </div>
+      </div>
+    );
   }
 
   if (done) {
@@ -136,16 +160,16 @@ export function CheckoutForm() {
         <div className="rounded-[6px] border-ink-3 bg-card p-5 shadow-box-lg">
           <h2 className="text-2xl text-ink">Your order</h2>
           <ul className="mt-4 flex flex-col gap-3">
-            {items.map(({ line, game }) => (
+            {lines.map(({ game, qty }) => (
               <li key={game.slug} className="flex items-center gap-3">
                 <div className="w-11 shrink-0 overflow-hidden rounded-[3px] border-ink-2 bg-ink">
                   <div className="aspect-[3/4]"><PosterArt game={game} className="h-full w-full" /></div>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-ink">{game.title}</p>
-                  <p className="text-xs font-semibold text-ink-soft">{game.platform} · Qty {line.qty}</p>
+                  <p className="text-xs font-semibold text-ink-soft">{game.platform} · Qty {qty}</p>
                 </div>
-                <Price eur={game.price * line.qty} className="font-body text-sm font-black tabular-nums" />
+                <Price eur={game.price * qty} className="font-body text-sm font-black tabular-nums" />
               </li>
             ))}
           </ul>

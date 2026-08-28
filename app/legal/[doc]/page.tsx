@@ -38,11 +38,29 @@ export default async function LegalPage({
         {d.sections.map((s) => (
           <section key={s.heading}>
             <h2 className="text-xl text-ink">{s.heading}</h2>
-            {s.body.map((p, i) => (
-              <p key={i} className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                {p}
-              </p>
-            ))}
+            {s.body.map((block, i) => {
+              if (typeof block === "string") {
+                return (
+                  <p key={i} className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+                    {block}
+                  </p>
+                );
+              }
+              if ("subheading" in block) {
+                return (
+                  <h3 key={i} className="mt-4 text-base font-bold text-ink">
+                    {block.subheading}
+                  </h3>
+                );
+              }
+              return (
+                <ul key={i} className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-ink-soft">
+                  {block.list.map((li, j) => (
+                    <li key={j}>{li}</li>
+                  ))}
+                </ul>
+              );
+            })}
           </section>
         ))}
       </div>

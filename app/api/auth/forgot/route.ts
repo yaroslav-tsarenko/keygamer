@@ -18,9 +18,12 @@ export async function POST(req: Request) {
     const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     await sql`INSERT INTO password_resets (token, user_id, expires_at) VALUES (${token}, ${user.id}, ${expires})`;
     const resetUrl = `${SITE.url}/auth/reset?token=${token}`;
-    sendPasswordResetEmail(email, resetUrl).catch((e) =>
-      console.error("reset email failed:", e),
-    );
+    // Await so the send completes before the serverless function returns.
+    try {
+      await sendPasswordResetEmail(email, resetUrl);
+    } catch (e) {
+      console.error("reset email failed:", e);
+    }
   }
 
   return NextResponse.json({ ok: true });

@@ -42,7 +42,7 @@ export function Hero({ game }: { game: Game }) {
         variants={container}
         initial="hidden"
         animate="show"
-        className="relative mx-auto grid max-w-[1500px] items-center gap-8 px-4 py-12 md:grid-cols-[1.1fr_0.9fr] md:gap-12 md:px-6 md:py-16 lg:py-20"
+        className="relative mx-auto grid max-w-[1500px] items-center gap-8 px-4 py-12 md:grid-cols-[0.85fr_1.15fr] md:gap-12 md:px-6 md:py-16 lg:py-20"
       >
         {/* copy */}
         <div className="order-2 md:order-1">
@@ -54,7 +54,7 @@ export function Hero({ game }: { game: Game }) {
 
           <motion.h1
             variants={item}
-            className="mt-4 text-mega text-bone [text-shadow:4px_4px_0_var(--color-ink)]"
+            className="mt-4 text-giant text-bone [overflow-wrap:anywhere] [text-shadow:4px_4px_0_var(--color-ink)]"
           >
             {game.title}
           </motion.h1>
@@ -104,10 +104,10 @@ export function Hero({ game }: { game: Game }) {
                   },
                 }
           }
-          className="order-1 mx-auto w-full max-w-[340px] md:order-2 md:max-w-[420px]"
+          className="order-1 mx-auto w-full max-w-[560px] md:order-2 md:max-w-[720px]"
         >
           <div className="overflow-hidden rounded-[6px] border-[4px] border-ink bg-ink shadow-box-lg">
-            <div className="aspect-[3/4] w-full">
+            <div className="aspect-video w-full">
               <PosterArt game={game} priority className="h-full w-full" />
             </div>
           </div>

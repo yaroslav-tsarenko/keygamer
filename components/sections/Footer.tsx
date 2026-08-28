@@ -20,16 +20,16 @@ const COLS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: "Support & FAQ", href: "/faq" },
       { label: "How delivery works", href: "/#delivery" },
       { label: "Contact us", href: "/contact" },
-      { label: "Refunds & returns", href: "/legal/returns" },
+      { label: "Refunds & cancellation", href: "/legal/refunds" },
     ],
   },
   {
     title: "Legal",
     links: [
-      { label: "Terms of Service", href: "/legal/terms" },
+      { label: "Terms & Conditions", href: "/legal/terms" },
       { label: "Privacy Policy", href: "/legal/privacy" },
-      { label: "Payment Policy", href: "/legal/payment" },
-      { label: "Warranty", href: "/legal/warranty" },
+      { label: "Digital Delivery", href: "/legal/delivery" },
+      { label: "Acceptable Use", href: "/legal/acceptable-use" },
     ],
   },
 ];
@@ -103,10 +103,11 @@ export function Footer() {
             © {new Date().getFullYear()} {COMPANY.legalName}. All rights reserved.
             Trading as {SITE.name}.
           </p>
-          <p className="flex gap-4">
-            <Link href="/legal/terms" className="hover:text-bone">Terms</Link>
-            <Link href="/legal/privacy" className="hover:text-bone">Privacy</Link>
+          <p className="flex flex-wrap gap-4">
             <Link href="/legal/cookies" className="hover:text-bone">Cookies</Link>
+            <Link href="/legal/refunds" className="hover:text-bone">Refunds</Link>
+            <Link href="/legal/complaints" className="hover:text-bone">Complaints</Link>
+            <Link href="/legal/accessibility" className="hover:text-bone">Accessibility</Link>
           </p>
         </div>
       </div>

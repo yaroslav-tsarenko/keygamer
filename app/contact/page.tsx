@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Mail, MapPin, Building2, Clock } from "lucide-react";
 import { COMPANY, POLICY, SITE } from "@/lib/site-config";
+import { ContactForm } from "@/components/sections/ContactForm";
 
 export const metadata: Metadata = { title: "Contact us" };
 
@@ -28,6 +29,10 @@ export default function ContactPage() {
           <br />Reg. number {COMPANY.regNumber}
         </Row>
         <Row icon={MapPin} label="Registered address">{COMPANY.address}</Row>
+      </div>
+
+      <div className="mt-10">
+        <ContactForm />
       </div>
 
       <p className="mt-8 text-sm text-ink-soft">

@@ -64,10 +64,15 @@ export async function POST(req: Request) {
 
   await createSession(created.id);
 
-  // Welcome email — non-blocking; registration still succeeds if SMTP fails.
-  sendWelcomeEmail(email, body.firstName.trim()).catch((e) =>
-    console.error("welcome email failed:", e),
-  );
+  // Await the send so it actually completes before the (serverless) function
+  // returns — a fire-and-forget promise can be dropped when the instance is
+  // frozen right after the response, which is why confirmations never arrived.
+  // Wrapped so a genuine SMTP failure still lets registration succeed.
+  try {
+    await sendWelcomeEmail(email, body.firstName.trim());
+  } catch (e) {
+    console.error("welcome email failed:", e);
+  }
 
   return NextResponse.json({ ok: true });
 }

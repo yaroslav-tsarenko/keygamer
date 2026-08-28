@@ -193,7 +193,7 @@ export function CheckoutForm() {
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-flame" />
             I agree to the{" "}
             <Link href="/legal/terms" className="font-bold text-ink underline">terms</Link> and{" "}
-            <Link href="/legal/returns" className="font-bold text-ink underline">refund policy</Link>.
+            <Link href="/legal/refunds" className="font-bold text-ink underline">refund policy</Link>.
           </label>
 
           {error && <p className="mt-3 rounded-[3px] bg-flame/15 px-3 py-2 text-sm font-bold text-flame-deep">{error}</p>}

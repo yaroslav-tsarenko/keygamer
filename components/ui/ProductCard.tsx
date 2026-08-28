@@ -43,12 +43,12 @@ export function ProductCard({
           className="relative rounded-[4px] border-ink-3 bg-ink shadow-box overflow-hidden"
         >
           {/* cover, ratio reserved to prevent layout shift */}
-          <div className="relative aspect-[3/4] w-full overflow-hidden bg-ink">
+          <div className="relative aspect-video w-full overflow-hidden bg-ink">
             <PosterArt game={game} className="h-full w-full" />
 
             {/* kind ribbon for non-games */}
             {game.kind !== "Game" && (
-              <div className="absolute left-0 top-8">
+              <div className="absolute left-0 top-3">
                 <Badge tone="teal" className="rounded-l-none shadow-box-sm">
                   {game.kind}
                 </Badge>
@@ -56,7 +56,7 @@ export function ProductCard({
             )}
 
             {/* in-stock flash */}
-            <div className="absolute bottom-[108px] right-2">
+            <div className="absolute bottom-2 right-2">
               <Badge tone="flame" className="shadow-box-sm">
                 <Zap width={11} height={11} strokeWidth={3} /> Instant
               </Badge>

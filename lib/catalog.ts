@@ -6,6 +6,11 @@ import { listProducts, getProduct, isKinguinConfigured, type KinguinProduct } fr
 // cost). 1.30 = +30%. Change here and every quoted price on the site shifts.
 const MARKUP = 1.3;
 
+// Kinguin occasionally returns junk offers (mispriced collector listings, bad
+// data) that surface as €1,000+ keys. Anything whose retail price lands above
+// this ceiling is treated as noise and dropped from the storefront.
+const MAX_RETAIL_EUR = 150;
+
 // Server-side catalog. Pulls live products from Kinguin when configured and
 // maps them onto our `Game` shape so the existing UI renders unchanged. Falls
 // back to the local curated catalog whenever the API is unavailable, so the
@@ -33,10 +38,31 @@ function mapPlatform(raw: string): Platform {
 
 function mapRegion(raw: string): Region {
   const r = raw.toLowerCase();
+  if (r.includes("cis") || r.includes("ru")) return "CIS";
   if (r.includes("eu")) return "EU";
   if (r.includes("us") || r.includes("na")) return "NA";
   if (r.includes("uk")) return "UK";
   return "Global";
+}
+
+// Kinguin's free-form genre strings ("First-Person Shooter", "Survival Horror",
+// "Simulation"…) rarely match our fixed facet names verbatim, which left the
+// Genre filter half-empty. Normalise each raw genre onto our enum so the facets
+// actually populate.
+function mapGenre(raw: string[]): Genre {
+  for (const g of raw) {
+    const s = g.toLowerCase();
+    if (s.includes("shoot") || s.includes("fps")) return "Shooter";
+    if (s.includes("horror")) return "Horror";
+    if (s.includes("sport")) return "Sports";
+    if (s.includes("sim")) return "Sim";
+    if (s.includes("rpg") || s.includes("role")) return "RPG";
+    if (s.includes("strateg")) return "Strategy";
+    if (s.includes("racing") || s.includes("driv")) return "Racing";
+    if (s.includes("indie") || s.includes("casual")) return "Indie";
+    if (s.includes("action")) return "Action";
+  }
+  return "Action";
 }
 
 function mapKind(name: string): ProductKind {
@@ -63,7 +89,7 @@ function toGame(p: KinguinProduct): Game {
     title: p.name,
     platform: mapPlatform(p.platform),
     region: mapRegion(p.region),
-    genre: (p.genres[0] as Genre) ?? "Action",
+    genre: mapGenre(p.genres),
     kind: mapKind(p.name),
     price: retail(p.priceEur),
     wasPrice: null,
@@ -104,7 +130,10 @@ export async function getCatalog(
   try {
     const kinguinPlatform = platform ? (KINGUIN_PLATFORM[platform] ?? platform) : undefined;
     const page = await listProducts({ limit, platform: kinguinPlatform, name: q });
-    const games = page.items.filter((i) => i.priceEur > 0 && i.qty > 0).map(toGame);
+    const games = page.items
+      .filter((i) => i.priceEur > 0 && i.qty > 0)
+      .map(toGame)
+      .filter((g) => g.price <= MAX_RETAIL_EUR);
     return { games, live: true };
   } catch (e) {
     console.error("Kinguin catalog fetch failed:", e);
@@ -120,7 +149,9 @@ export async function getCatalogGame(slug: string): Promise<Game | null> {
   if (!id) return null;
   try {
     const product = await getProduct(id);
-    return product && product.priceEur > 0 ? toGame(product) : null;
+    if (!product || product.priceEur <= 0) return null;
+    const game = toGame(product);
+    return game.price <= MAX_RETAIL_EUR ? game : null;
   } catch (e) {
     console.error("Kinguin product fetch failed:", e);
     return null;
@@ -143,9 +174,15 @@ export async function getHomeData(): Promise<HomeData> {
   if (pool.length === 0) {
     return { featured: null, underTen: [], onSteam: [], fresh: [], ticker: [] };
   }
-  // Headline: the priciest in-stock title reads as a marquee "deal of the week".
+  // Headline "deal of the week": the priciest title that still sits in a
+  // believable AAA band (≤ €70) so the hero never leads with a €600 outlier.
+  // Prefer one with real cover art; fall back to the priciest in the pool.
+  const HERO_MAX_EUR = 70;
   const byPrice = [...pool].sort((a, b) => b.price - a.price);
-  const featured = byPrice[0];
+  const featured =
+    byPrice.find((g) => g.price <= HERO_MAX_EUR && g.image) ??
+    byPrice.find((g) => g.price <= HERO_MAX_EUR) ??
+    byPrice[0];
   const rest = pool.filter((g) => g.slug !== featured.slug);
 
   const cheapest = [...rest].sort((a, b) => a.price - b.price);

@@ -10,7 +10,7 @@ export type Platform =
   | "Nintendo"
   | "GOG";
 
-export type Region = "Global" | "EU" | "NA" | "UK" | "RU/CIS";
+export type Region = "Global" | "EU" | "NA" | "UK" | "CIS";
 
 export type Genre =
   | "Action"
@@ -66,7 +66,7 @@ export const GENRES: Genre[] = [
   "Sim",
 ];
 
-export const REGIONS: Region[] = ["Global", "EU", "NA", "UK", "RU/CIS"];
+export const REGIONS: Region[] = ["Global", "EU", "NA", "UK", "CIS"];
 
 export const KINDS: ProductKind[] = ["Game", "DLC", "Gift card", "Pre-order"];
 
@@ -513,7 +513,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "What is a region and does it matter?",
-    a: "A key is tied to a region: Global works anywhere, while EU, NA, UK and RU/CIS keys only activate for accounts set to that region. Check the badge on the product before you buy. Global is always the safe pick.",
+    a: "A key is tied to a region: Global works anywhere, while EU, NA, UK and CIS keys only activate for accounts set to that region. Check the badge on the product before you buy. Global is always the safe pick.",
   },
   {
     q: "Where do I redeem the code?",

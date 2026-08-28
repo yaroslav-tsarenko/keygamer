@@ -70,24 +70,41 @@ function CheckGroup<T extends string>({
   );
 }
 
+interface FilterOptions {
+  platforms: Platform[];
+  genres: Genre[];
+  regions: Region[];
+  kinds: ProductKind[];
+}
+
 function Filters({
   state,
   setState,
+  options,
   maxAvailable,
   onClear,
 }: {
   state: FilterState;
   setState: (s: FilterState) => void;
+  options: FilterOptions;
   maxAvailable: number;
   onClear: () => void;
 }) {
   const { format } = useCurrency();
   return (
     <div>
-      <CheckGroup title="Platform" options={PLATFORMS} selected={state.platforms} onToggle={(v) => setState({ ...state, platforms: toggle(state.platforms, v) })} />
-      <CheckGroup title="Genre" options={GENRES} selected={state.genres} onToggle={(v) => setState({ ...state, genres: toggle(state.genres, v) })} />
-      <CheckGroup title="Type" options={KINDS} selected={state.kinds} onToggle={(v) => setState({ ...state, kinds: toggle(state.kinds, v) })} />
-      <CheckGroup title="Region" options={REGIONS} selected={state.regions} onToggle={(v) => setState({ ...state, regions: toggle(state.regions, v) })} />
+      {options.platforms.length > 0 && (
+        <CheckGroup title="Platform" options={options.platforms} selected={state.platforms} onToggle={(v) => setState({ ...state, platforms: toggle(state.platforms, v) })} />
+      )}
+      {options.genres.length > 0 && (
+        <CheckGroup title="Genre" options={options.genres} selected={state.genres} onToggle={(v) => setState({ ...state, genres: toggle(state.genres, v) })} />
+      )}
+      {options.kinds.length > 0 && (
+        <CheckGroup title="Type" options={options.kinds} selected={state.kinds} onToggle={(v) => setState({ ...state, kinds: toggle(state.kinds, v) })} />
+      )}
+      {options.regions.length > 0 && (
+        <CheckGroup title="Region" options={options.regions} selected={state.regions} onToggle={(v) => setState({ ...state, regions: toggle(state.regions, v) })} />
+      )}
       <div className="border-b-2 border-ink/15 py-3">
         <div className="flex items-center justify-between">
           <span className="text-lg text-ink">Price</span>
@@ -135,6 +152,28 @@ export function CatalogBrowser({
     [games],
   );
 
+  // Only offer filter values that actually match at least one in-stock title,
+  // so a shopper never selects a facet (e.g. Platform → GOG) that returns zero
+  // results. Options are derived live from the current catalog page.
+  const options = useMemo<FilterOptions>(() => {
+    const platforms = new Set<Platform>();
+    const genres = new Set<Genre>();
+    const regions = new Set<Region>();
+    const kinds = new Set<ProductKind>();
+    for (const g of games) {
+      platforms.add(g.platform);
+      genres.add(g.genre);
+      regions.add(g.region);
+      kinds.add(g.kind);
+    }
+    return {
+      platforms: PLATFORMS.filter((p) => platforms.has(p)),
+      genres: GENRES.filter((g) => genres.has(g)),
+      regions: REGIONS.filter((r) => regions.has(r)),
+      kinds: KINDS.filter((k) => kinds.has(k)),
+    };
+  }, [games]);
+
   const [state, setState] = useState<FilterState>({
     platforms: new Set(initialPlatform ? [initialPlatform] : []),
     genres: new Set(),
@@ -177,7 +216,7 @@ export function CatalogBrowser({
   const shown = filtered.slice(0, visible);
 
   const filterPanel = (
-    <Filters state={state} setState={setState} maxAvailable={maxAvailable} onClear={clear} />
+    <Filters state={state} setState={setState} options={options} maxAvailable={maxAvailable} onClear={clear} />
   );
 
   return (

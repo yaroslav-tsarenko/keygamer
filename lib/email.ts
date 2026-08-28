@@ -86,6 +86,36 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
   });
 }
 
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Contact-form message routed to the support inbox. replyTo is set to the
+// sender so a support agent can reply straight to the customer.
+export async function sendContactMessage(
+  name: string,
+  email: string,
+  subject: string,
+  message: string,
+) {
+  const safeSubject = subject.trim() || "New message";
+  await getTransport().sendMail({
+    from: FROM,
+    to: COMPANY.email,
+    replyTo: `${name} <${email}>`,
+    subject: `[Contact] ${safeSubject}`,
+    html: shell(
+      "New contact message",
+      `<table style="width:100%;border-collapse:collapse;margin:0 0 16px">
+         <tr><td style="padding:6px 0;font-weight:700;width:90px">Name</td><td style="padding:6px 0">${esc(name)}</td></tr>
+         <tr><td style="padding:6px 0;font-weight:700">Email</td><td style="padding:6px 0"><a href="mailto:${esc(email)}" style="color:#b8300f">${esc(email)}</a></td></tr>
+         <tr><td style="padding:6px 0;font-weight:700">Subject</td><td style="padding:6px 0">${esc(safeSubject)}</td></tr>
+       </table>
+       <p style="line-height:1.6;white-space:pre-wrap;border-top:1px solid #e0cba3;padding-top:14px">${esc(message)}</p>`,
+    ),
+    text: `New contact message\n\nName: ${name}\nEmail: ${email}\nSubject: ${safeSubject}\n\n${message}`,
+  });
+}
+
 export async function sendOrderEmail(
   to: string,
   orderId: string,

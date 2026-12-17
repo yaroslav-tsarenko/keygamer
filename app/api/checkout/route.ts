@@ -24,7 +24,14 @@ function demoKey(): string {
   return `${block()}-${block()}-${block()}-${block()}`;
 }
 
-export async function POST(req: Request) {
+export async function POST(_req: Request) {
+  // No payment provider is wired to this store: an order or a top-up here
+  // would be free (and with live Kinguin orders, real keys for free). Keep
+  // both closed until a verified payment flow exists.
+  return NextResponse.json({ error: "Sales are temporarily paused. Please try again later." }, { status: 503 });
+}
+
+async function disabledPost(req: Request) {
   const body = (await req.json().catch(() => null)) as
     | { items?: CartItem[]; email?: string; currency?: CurrencyCode }
     | null;

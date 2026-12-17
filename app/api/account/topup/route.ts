@@ -4,7 +4,14 @@ import { db } from "@/lib/db";
 
 // Adds funds to the signed-in user's balance and records a ledger entry so the
 // account history reflects both top-ups and spends.
-export async function POST(req: Request) {
+export async function POST(_req: Request) {
+  // No payment provider is wired to this store: an order or a top-up here
+  // would be free (and with live Kinguin orders, real keys for free). Keep
+  // both closed until a verified payment flow exists.
+  return NextResponse.json({ error: "Sales are temporarily paused. Please try again later." }, { status: 503 });
+}
+
+async function disabledPost(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
